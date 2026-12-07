@@ -485,6 +485,9 @@ label.check input{width:18px;height:18px;margin:2px 0 0}
 }
 @media (max-width:820px){.item.snag .pics.small .pic:nth-child(n+2){display:none}.item.snag b{white-space:normal}.item.snag .pics.small .more{display:none}}
 
+/* before sign-in only the sign-in card shows */
+body.gated .rail nav, body.gated .topbar .btn{display:none}
+
 </style>
 </head>
 <body>
@@ -3742,7 +3745,7 @@ async function cloudConnect() {
     const me = Cloud.me.email, u = (S.users || []).find(u => u.email.toLowerCase() === me);
     if (u) Cloud.role = u.role === 'admin' ? 'admin' : 'desk';
     else { const st = S.stores.find(s => emailsOf(s).includes(me)); if (st) return storeStart(st.code); Cloud.screen = 'denied'; return gateRender(); }
-    Cloud.ready = true; Cloud.screen = '';
+    Cloud.ready = true; Cloud.screen = ''; document.body.classList.remove('gated');
     ensureIds('tkt', 10).catch(() => { }); ensureIds('req', 3).catch(() => { });
     cloudBackup(false).catch(() => { });
     try { await Promise.all(['settings', 'stores', 'requests', 'tickets'].map(k => pollList(k))); } catch (e) { }
@@ -3759,6 +3762,7 @@ async function cloudConnect() {
 const emailsOf = s => String(s.email || '').toLowerCase().split(/[;,\s]+/).filter(Boolean);
 /* the gate screens shown before the app opens in shared mode */
 function gateRender() {
+  document.body.classList.toggle('gated', !!(Cloud.on && !Cloud.ready));
   if (!Cloud.on || Cloud.ready) return false;
   const k = parseHash().name === 'raise', host = k ? $('#kiosk') : $('#view');
   $('#kiosk').hidden = !k; $('#app').hidden = k;
@@ -3862,7 +3866,7 @@ async function fireConnect() {
       Cloud.screen = 'error'; Cloud.err = 'Ticket Desk is not set up in Firebase yet. Ask the admin to open it once.'; return gateRender();
     }
     await fireLoad();
-    Cloud.ready = true; Cloud.screen = ''; Cloud.lastSync = Date.now();
+    Cloud.ready = true; Cloud.screen = ''; document.body.classList.remove('gated'); Cloud.lastSync = Date.now();
     if (isAdmin() && fireKeys()) cloudQueue();
     fireListen();
     ensureIds('tkt', 10).catch(() => { }); ensureIds('req', 3).catch(() => { });
