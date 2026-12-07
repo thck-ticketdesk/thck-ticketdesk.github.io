@@ -3770,7 +3770,7 @@ function gateRender() {
   const box = (h, p, btns = '') => `<div class="card empty gate"><h2>${h}</h2><p>${p}</p><div class="row-btns">${btns}</div></div>`;
   const who = Cloud.me ? `Signed in as ${esc(Fire.on ? Cloud.me.name || 'this account' : Cloud.me.email)}.` : '';
   if (Fire.on) { const r = fireGate(box, who, k); if (r) { host.innerHTML = r; return true; } }
-  host.innerHTML = Cloud.screen === 'loading' ? box('Opening the tracker', 'Connecting to SharePoint…')
+  host.innerHTML = Cloud.screen === 'loading' ? box('Opening the tracker', `Connecting to ${svcName()}…`)
     : Cloud.screen === 'signin' ? box(k ? 'Sign in to report a problem' : 'Sign in to Ticket Desk', k ? 'Use your store’s company Microsoft account. You only need to do this once on this phone.' : 'Use your company Microsoft account.', `<button class="btn primary" data-act="signin">Sign in with Microsoft</button>`)
       : Cloud.screen === 'setup' ? box('SharePoint is not set up yet', `The lists for tickets, stores and photos do not exist in ${esc(Cloud.cfg.siteUrl)}. The site owner sets them up once. ${who}`, `<button class="btn primary" data-act="cloudSetup">Set up SharePoint now</button>${localHas() ? `<label class="chk"><input type="checkbox" id="copyLocal" checked> Copy the ${localHas()} tickets saved in this browser</label>` : ''}`)
         : Cloud.screen === 'denied' ? box('Your account is not on the desk team', `${who} Ask the Ticket Desk admin to add you in Settings, Desk team.`, `<button class="btn" data-act="signout">Use another account</button>`)
