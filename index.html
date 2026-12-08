@@ -4285,17 +4285,17 @@ function fireWorkflow() {
 
 /* ---------- regions ---------- */
 const CITY_ZONE = {
-  North: 'delhi,gurgaon,gurugram,noida,ghaziabad,faridabad,chandigarh,mohali,panchkula,zirakpur,ludhiana,amritsar,jalandhar,patiala,bathinda,jaipur,jodhpur,udaipur,kota,ajmer,bikaner,alwar,lucknow,kanpur,agra,varanasi,prayagraj,allahabad,meerut,bareilly,aligarh,moradabad,gorakhpur,dehradun,haridwar,rishikesh,haldwani,shimla,manali,dharamshala,srinagar,jammu,karnal,panipat,ambala,hisar,rohtak,sonipat,mathura,jhansi,saharanpur,muzaffarnagar,ayodhya,sikar,bhilwara,ghaziabad',
-  East: 'kolkata,calcutta,howrah,siliguri,durgapur,asansol,kharagpur,burdwan,bardhaman,bhubaneswar,cuttack,rourkela,puri,sambalpur,berhampur,patna,gaya,muzaffarpur,bhagalpur,darbhanga,ranchi,jamshedpur,dhanbad,bokaro,hazaribagh,guwahati,shillong,agartala,imphal,aizawl,dimapur,kohima,gangtok,silchar,dibrugarh,jorhat,tezpur,itanagar',
-  West: 'mumbai,bombay,thane,kalyan,dombivli,vasai,virar,bhiwandi,mira road,mira bhayandar,panvel,pune,pimpri,chinchwad,nagpur,nashik,aurangabad,sambhajinagar,kolhapur,solapur,sangli,satara,amravati,akola,jalgaon,ahmedabad,surat,vadodara,baroda,rajkot,bhavnagar,jamnagar,gandhinagar,anand,bharuch,vapi,valsad,navsari,junagadh,goa,panaji,panjim,margao,mapusa,vasco,indore,bhopal,gwalior,jabalpur,ujjain,sagar,raipur,bilaspur,bhilai,durg,daman,silvassa',
+  North: 'new delhi,bhatinda,barnala,pathankot,ganganagar,sri ganganagar,shri ganganagar,jaunpur,hoshiarpur,yamunanagar,kurukshetra,sirsa,rewari,delhi,gurgaon,gurugram,noida,ghaziabad,faridabad,chandigarh,mohali,panchkula,zirakpur,ludhiana,amritsar,jalandhar,patiala,bathinda,jaipur,jodhpur,udaipur,kota,ajmer,bikaner,alwar,lucknow,kanpur,agra,varanasi,prayagraj,allahabad,meerut,bareilly,aligarh,moradabad,gorakhpur,dehradun,haridwar,rishikesh,haldwani,shimla,manali,dharamshala,srinagar,jammu,karnal,panipat,ambala,hisar,rohtak,sonipat,mathura,jhansi,saharanpur,muzaffarnagar,ayodhya,sikar,bhilwara,ghaziabad',
+  East: 'bhubaneshwar,kolkata,calcutta,howrah,siliguri,durgapur,asansol,kharagpur,burdwan,bardhaman,bhubaneswar,cuttack,rourkela,puri,sambalpur,berhampur,patna,gaya,muzaffarpur,bhagalpur,darbhanga,ranchi,jamshedpur,dhanbad,bokaro,hazaribagh,guwahati,shillong,agartala,imphal,aizawl,dimapur,kohima,gangtok,silchar,dibrugarh,jorhat,tezpur,itanagar',
+  West: 'mumbai,gandhidham,navi mumbai,bombay,thane,kalyan,dombivli,vasai,virar,bhiwandi,mira road,mira bhayandar,panvel,pune,pimpri,chinchwad,nagpur,nashik,aurangabad,sambhajinagar,kolhapur,solapur,sangli,satara,amravati,akola,jalgaon,ahmedabad,surat,vadodara,baroda,rajkot,bhavnagar,jamnagar,gandhinagar,anand,bharuch,vapi,valsad,navsari,junagadh,goa,panaji,panjim,margao,mapusa,vasco,indore,bhopal,gwalior,jabalpur,ujjain,sagar,raipur,bilaspur,bhilai,durg,daman,silvassa',
   South: 'bengaluru,bangalore,mysuru,mysore,mangaluru,mangalore,hubli,hubballi,dharwad,belgaum,belagavi,davangere,shimoga,shivamogga,tumkur,chennai,madras,coimbatore,madurai,tiruchirappalli,trichy,salem,vellore,tirunelveli,erode,tiruppur,thoothukudi,hosur,kanchipuram,hyderabad,secunderabad,warangal,karimnagar,nizamabad,vijayawada,visakhapatnam,vizag,guntur,nellore,tirupati,kurnool,rajahmundry,kakinada,anantapur,kochi,cochin,ernakulam,thiruvananthapuram,trivandrum,kozhikode,calicut,thrissur,kannur,kollam,kottayam,palakkad,alappuzha,pondicherry,puducherry'
 };
 const ZONE_WORDS = { north: 'North', east: 'East', west: 'West', south: 'South', n: 'North', e: 'East', w: 'West', s: 'South' };
 function zoneGuess(s) {
   const r = String(s.region || '').trim().toLowerCase(); if (ZONE_WORDS[r]) return ZONE_WORDS[r];
   const z = ZONES.find(z => r.includes(z.toLowerCase())); if (z) return z;
-  const hay = (String(s.city || '') + ' ' + String(s.name || '')).toLowerCase();
-  for (const zone of ZONES) if (CITY_ZONE[zone].split(',').some(c => c && new RegExp('\\b' + c.replace(/ /g, '\\s+') + '\\b').test(hay))) return zone;
+  for (const hay of [String(s.city || ''), String(s.name || '')].map(x => x.toLowerCase()).filter(Boolean))
+    for (const zone of ZONES) if (CITY_ZONE[zone].split(',').some(c => c && new RegExp('\\b' + c.replace(/ /g, '\\s+') + '\\b').test(hay))) return zone;
   return '';
 }
 const zoneOfCode = code => { const s = code && storeByCode(code); return (s && s.zone) || ''; };
