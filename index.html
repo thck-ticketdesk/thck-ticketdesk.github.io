@@ -487,6 +487,47 @@ label.check input{width:18px;height:18px;margin:2px 0 0}
 
 /* before sign-in only the sign-in card shows */
 body.gated .rail nav, body.gated .topbar .btn{display:none}
+/* team, roles and the store workflow */
+.login-f{display:grid;gap:10px;max-width:340px;margin:14px auto 0;text-align:left}
+.zones{display:flex;flex-wrap:wrap;gap:6px}
+.zchk{display:inline-flex;align-items:center;gap:4px;font-size:.85rem;margin-right:8px;white-space:nowrap}
+.zchk input{width:16px;height:16px;margin:0}
+.login-new .grid3{align-items:start}
+tr.off td{opacity:.55}
+.psecs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.psec{border:1px solid var(--line);border-radius:10px;padding:10px;display:grid;gap:8px;align-content:start}
+.psec h4{margin:0;font-size:.9rem}
+@media (max-width:820px){.psecs{grid-template-columns:1fr}}
+.rates{display:grid;gap:6px}
+.rate-h,.rate-r{display:grid;grid-template-columns:minmax(0,1fr) 70px 110px;gap:6px}
+.rate-h span{font-size:.75rem;color:var(--muted);font-weight:600}
+.rates .btn{justify-self:start}
+.team-acts{margin:0 0 14px;flex-wrap:wrap}
+.todo-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:14px;margin-bottom:16px}
+.count-b{display:inline-block;min-width:22px;padding:0 7px;border-radius:11px;background:var(--brand,#1f4c8c);color:#fff;font-size:.75rem;text-align:center;vertical-align:middle;margin-left:4px}
+.vendor-home{display:grid;gap:14px}
+.vendor-home .item,.todo-grid .item{display:flex;justify-content:space-between;gap:10px;padding:10px 14px;border-top:1px solid var(--line);color:inherit;text-decoration:none}
+.vendor-home .item:hover,.todo-grid .item:hover{background:var(--sunk)}
+.vendor-home .item .sub,.todo-grid .item .sub{display:block;color:var(--muted);font-size:.8rem}
+.vendor-home .item .r,.todo-grid .item .r{text-align:right;white-space:nowrap}
+.vitems{display:grid;gap:8px;margin:12px 0}
+.vitem{border:1px solid var(--line);border-radius:10px;padding:10px 12px;display:grid;gap:8px}
+.vtop{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.seg3{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg3 label{padding:7px 12px;font-size:.85rem;cursor:pointer;border-right:1px solid var(--line);background:#fff}
+.seg3 label:last-child{border-right:0}
+.seg3 input{position:absolute;opacity:0;pointer-events:none}
+.seg3 label.on.ok{background:#e3f4e6;color:#1e6b33;font-weight:600}
+.seg3 label.on.issue{background:#fdecea;color:#b42d1f;font-weight:600}
+.seg3 label.on.na{background:var(--sunk);font-weight:600}
+.vbody{display:flex;gap:8px;align-items:center}
+.vbody input[type=text]{flex:1}
+select.zsel{width:auto;min-width:96px;padding:4px 6px;font-size:.85rem}
+select.zsel.none{border-color:#e0a100}
+textarea.msg{width:100%;font:inherit;font-size:.9rem}
+label.inl{display:inline-flex;align-items:center;gap:6px;font-size:.85rem}
+label.inl input{width:auto}
+.linkish{background:none;border:0;padding:0;color:var(--brand,#1f4c8c);text-decoration:underline;cursor:pointer;font:inherit}
 
 </style>
 </head>
@@ -3365,8 +3406,8 @@ const Cloud = {
   siteId: '', ids: {}, drives: {}, meta: { tickets: {}, requests: {}, stores: {}, settings: {} }, delta: {}, noDelta: false,
   pool: { tkt: [], req: [] }, busy: false, again: false, pushTimer: 0, pollTimer: 0, lastSync: 0, offline: false, store: null
 };
-const isAdmin = () => Cloud.on ? Cloud.role === 'admin' : Sync.on ? (myUser() || { role: 'admin' }).role === 'admin' : true;
-const isDesk = () => !Cloud.on || Cloud.role === 'admin' || Cloud.role === 'desk';
+const isAdmin = () => Cloud.on ? ['admin', 'super', 'head'].includes(Cloud.role) : Sync.on ? (myUser() || { role: 'admin' }).role === 'admin' : true;
+const isDesk = () => !Cloud.on || ['admin', 'desk', 'super', 'head', 'pm'].includes(Cloud.role);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const POOL_KEY = () => 'ticketdesk.pool.' + (Cloud.cfg ? Cloud.cfg.siteUrl : '');
 const OUTBOX_KEY = () => 'ticketdesk.outbox.' + (Cloud.cfg ? Cloud.cfg.siteUrl : '');
@@ -3497,7 +3538,7 @@ async function cloudLoad() {
   applyOutbox();
   Cloud.lastSync = Date.now();
 }
-const settingsJSON = () => JSON.stringify(pick(S, SETTING_KEYS));
+const settingsJSON = () => JSON.stringify(pick(S, Fire.on ? SETTING_KEYS.filter(k => k !== 'users') : SETTING_KEYS));
 
 /* ---------- writing ---------- */
 function fieldsFor(k, e, json) {
@@ -3508,7 +3549,7 @@ function fieldsFor(k, e, json) {
   return { Title: clip(e.title, 250), TicketNo: e.id, Store: e.store || '', StoreName: e.site || '', Category: e.category || '', Status: stageBy(cur(e).stage).name, State: st,
     Owner: e.owner || '', Vendor: e.vendor || '', Value: value(e), Raised: e.raisedAt, Due: st === 'open' && n ? nextDue(e) : '', Request: e.req || '', Data: json };
 }
-function cloudQueue() { if (!Cloud.on || !Cloud.ready || !isDesk()) return; clearTimeout(Cloud.pushTimer); Cloud.pushTimer = setTimeout(cloudPush, 350); paintStore(); }
+function cloudQueue() { if (!Cloud.on || !Cloud.ready || !(isDesk() || isVendor())) return; clearTimeout(Cloud.pushTimer); Cloud.pushTimer = setTimeout(cloudPush, 350); paintStore(); }
 function pendingCount() {
   if (!Cloud.ready) return 0; let n = 0;
   ['requests', 'tickets', 'stores'].forEach(k => { const seen = new Set(); (S[k] || []).forEach(e => { const id = keyOf(k, e); seen.add(id); const m = Cloud.meta[k][id]; if (!m || m.json !== jsonOf(k, e)) n++; }); Object.keys(Cloud.meta[k]).forEach(id => { if (!seen.has(id)) n++; }); });
@@ -3849,25 +3890,35 @@ async function fireSendLink(f) {
 }
 async function fireSignOut() { Fire.unsubs.forEach(u => { try { u(); } catch (e) { } }); Fire.unsubs = []; try { await Fire.auth.signOut(); } catch (e) { } location.hash = ''; location.reload(); }
 
-async function fireRole(email) {
-  let role = '';
-  try { const a = await Fire.db.collection('admins').doc(email).get(); if (a.exists) role = 'admin'; } catch (e) { }
-  try { const u = await fdoc('users', email).get(); if (u.exists && !role) role = u.data().role === 'admin' ? 'admin' : 'desk'; } catch (e) { }
-  return role;
+/* who is signing in: a SiteLine portfolio manager is a super admin; everyone else needs a Ticket Desk login */
+async function fireWho(email) {
+  let u = null, sl = false;
+  try { const d = await fdoc('users', email).get(); if (d.exists) u = d.data(); } catch (e) { }
+  try { const a = await Fire.db.collection('admins').doc(email).get(); sl = a.exists; } catch (e) { }
+  if (u && u.active === false && !sl) return { off: true };
+  if (sl) return { role: 'super', regions: ZONES.slice(), name: (u && u.name) || '' };
+  if (!u) return null;
+  const role = { admin: 'super', desk: 'head' }[u.role] || u.role;
+  if (!ROLE_NAMES[role]) return null;
+  return { role, regions: Array.isArray(u.regions) ? u.regions.filter(z => ZONES.includes(z)) : [], vendorName: u.vendorName || '', name: u.name || '', id: u.id || '' };
 }
 async function fireConnect() {
   Cloud.screen = 'loading'; gateRender();
   try {
-    Cloud.role = await fireRole(Cloud.me.email);
-    if (!Cloud.role) { Cloud.screen = 'denied'; return gateRender(); }
+    const who = await fireWho(Cloud.me.email);
+    if (!who || who.off) { Cloud.screen = 'denied'; Cloud.off = !!(who && who.off); return gateRender(); }
+    Cloud.role = who.role; Team.regions = who.regions; Team.vendorName = who.vendorName || ''; Team.id = who.id || loginId(Cloud.me.email);
+    if (who.name) Cloud.me.name = who.name;
     const set = await fdoc('settings', 'settings').get();
     if (!set.exists) {
-      if (Cloud.role === 'admin') { Cloud.screen = 'setup'; return gateRender(); }
+      if (isAll()) { Cloud.screen = 'setup'; return gateRender(); }
       Cloud.screen = 'error'; Cloud.err = 'Ticket Desk is not set up in Firebase yet. Ask the admin to open it once.'; return gateRender();
     }
     await fireLoad();
     Cloud.ready = true; Cloud.screen = ''; document.body.classList.remove('gated'); Cloud.lastSync = Date.now();
-    if (isAdmin() && fireKeys()) cloudQueue();
+    if (isAll() && fireWorkflow()) save();
+    if (isDesk() && fireKeys()) cloudQueue();
+    teamNav();
     fireListen();
     ensureIds('tkt', 10).catch(() => { }); ensureIds('req', 3).catch(() => { });
     cloudBackup(false).catch(() => { });
@@ -3884,22 +3935,23 @@ async function fireConnect() {
 const fireEnt = (k, data) => { try { return JSON.parse(data.d); } catch (e) { return null; } };
 async function fireLoad() {
   Cloud.meta = { tickets: {}, requests: {}, stores: {}, settings: {} };
-  const [set, st, rq, tk, other] = await Promise.all([fdoc('settings', 'settings').get(), Fire.db.collection(FCOL.stores).get(), Fire.db.collection(FCOL.requests).get(), Fire.db.collection(FCOL.tickets).get(), Fire.db.collection(FCOL.settings).get()]);
+  const none = { forEach() { }, docs: [] }, q = k => fireQ(k) ? fireQ(k).get() : Promise.resolve(none);
+  const [set, st, rq, tk, other, us] = await Promise.all([fdoc('settings', 'settings').get(), q('stores'), q('requests'), q('tickets'), Fire.db.collection(FCOL.settings).get(), q('users')]);
   const sj = set.exists ? set.data().d : '{}'; let base = {}; try { base = JSON.parse(sj); } catch (e) { }
   const next = Object.assign(fresh(), base); next.stores = []; next.requests = []; next.tickets = [];
-  [['stores', st], ['requests', rq], ['tickets', tk]].forEach(([k, snap]) => snap.forEach(d => { const e = fireEnt(k, d.data()); if (!e || !keyOf(k, e)) return; next[k].push(e); Cloud.meta[k][keyOf(k, e)] = { json: JSON.stringify(e) }; }));
+  [['stores', st], ['requests', rq], ['tickets', tk]].forEach(([k, snap]) => snap.forEach(d => { const e = fireEnt(k, d.data()); if (!e || !keyOf(k, e)) return; next[k].push(e); const dd = d.data(); Cloud.meta[k][keyOf(k, e)] = { json: JSON.stringify(e), region: dd.region || '', vendor: dd.vendor || '' }; }));
+  next.users = []; us.forEach(d => { const u = d.data(); if (u && u.email) next.users.push(u); }); next.users.sort((a, b) => String(a.name).localeCompare(String(b.name)));
   next.tickets.sort((a, b) => a.id.localeCompare(b.id, undefined, { numeric: true })); next.requests.sort((a, b) => a.id.localeCompare(b.id, undefined, { numeric: true }));
   next.stores.forEach(s => { if (s.name && !next.sites.includes(s.name)) next.sites.push(s.name); });
   const keepSnooze = S && S.snooze; S = migrate(next); S.snooze = keepSnooze || '';
   S.tickets.forEach(t => { const m = Cloud.meta.tickets[t.id]; if (m) m.json = JSON.stringify(t); });   // migrate's tidy-ups are not changes
   Cloud.meta.settings.settings = { json: settingsJSON() };
   other.forEach(d => { if (d.id === 'backup') Cloud.meta.settings.backup = { json: JSON.stringify(d.data()) }; if (d.id === 'public') Fire.pubHash = Object.assign({}, d.data().h || {}); });
-  Fire.usersJSON = JSON.stringify(S.users || []);
 }
 /* live changes from everyone else */
 function fireListen() {
   Fire.unsubs.forEach(u => { try { u(); } catch (e) { } }); Fire.unsubs = [];
-  ['tickets', 'requests', 'stores'].forEach(k => Fire.unsubs.push(Fire.db.collection(FCOL[k]).onSnapshot(snap => {
+  ['tickets', 'requests', 'stores'].forEach(k => fireQ(k) && Fire.unsubs.push(fireQ(k).onSnapshot(snap => {
     let n = 0;
     snap.docChanges().forEach(ch => {
       if (ch.doc.metadata && ch.doc.metadata.hasPendingWrites) return;
@@ -3910,7 +3962,8 @@ function fireListen() {
       if (k === 'tickets') e = migrateTicket(e);
       const j = JSON.stringify(e); if (m && m.json === j && i >= 0) return;
       if (i >= 0) arr[i] = e; else arr.push(e);
-      Cloud.meta[k][id] = { json: j }; n++;
+      const dd = ch.doc.data(); Cloud.meta[k][id] = { json: j, region: dd.region || '', vendor: dd.vendor || '' }; n++;
+      if (k === 'tickets' && isVendor() && i < 0 && Cloud.ready) vendorPing(e);
       if (k === 'stores' && e.name && !S.sites.includes(e.name)) S.sites.push(e.name);
     });
     if (n) fireChanged();
@@ -3920,13 +3973,14 @@ function fireListen() {
     snap.docChanges().forEach(ch => {
       if (ch.doc.metadata && ch.doc.metadata.hasPendingWrites) return;
       const d = ch.doc.data() || {};
-      if (ch.doc.id === 'settings') { const m = Cloud.meta.settings.settings; if (m && d.d !== m.json && settingsJSON() === m.json) { try { Object.assign(S, pick(JSON.parse(d.d), SETTING_KEYS)); S = migrate(S); m.json = settingsJSON(); Fire.usersJSON = JSON.stringify(S.users || []); n++; } catch (e) { } } }
+      if (ch.doc.id === 'settings') { const m = Cloud.meta.settings.settings; if (m && d.d !== m.json && settingsJSON() === m.json) { try { const us = S.users; Object.assign(S, pick(JSON.parse(d.d), SETTING_KEYS.filter(k => k !== 'users'))); S = migrate(S); S.users = us; m.json = settingsJSON(); n++; } catch (e) { } } }
       if (ch.doc.id === 'backup') Cloud.meta.settings.backup = { json: JSON.stringify(d) };
       if (ch.doc.id === 'public') Object.assign(Fire.pubHash, d.h || {});
     });
     if (n) fireChanged();
   }, () => { }));
-  Fire.unsubs.push(Fire.db.collection(FCOL.inbox).onSnapshot(snap => { if (!snap.empty) fireInbox(); }, () => { }));
+  if (isDesk() && fireQ('inbox')) Fire.unsubs.push(fireQ('inbox').onSnapshot(snap => { if (!snap.empty) fireInbox(); }, () => { }));
+  if (isAll()) Fire.unsubs.push(Fire.db.collection(FCOL.users).onSnapshot(snap => { const l = []; snap.forEach(d => { const u = d.data(); if (u && u.email) l.push(u); }); l.sort((a, b) => String(a.name).localeCompare(String(b.name))); if (JSON.stringify(l) !== JSON.stringify(S.users)) { S.users = l; fireChanged(); } }, () => { }));
   Cloud.lastSync = Date.now();
 }
 function fireChanged() {
@@ -3941,37 +3995,35 @@ function fireChanged() {
 document.addEventListener('focusout', () => setTimeout(() => { if (Fire.held && !(document.activeElement && document.activeElement.closest && document.activeElement.closest('dialog input, dialog textarea, dialog select'))) { Fire.held = false; refresh(); } }, 60));
 
 /* ---------- writing: only what changed, in batches ---------- */
-const fdata = (k, e) => k === 'tickets' ? { d: JSON.stringify(e), store: e.store || '', state: tstate(e), req: e.req || '' } : k === 'requests' ? { d: JSON.stringify(e), store: e.store || '' } : { d: JSON.stringify(e), code: e.code };
+/* every document carries the region (North, East, West, South) of its store, and a ticket its vendor's login, so the rules can show each person only their part */
+function fdata(k, e, m) {
+  const keep = m || {};
+  if (k === 'stores') return { d: JSON.stringify(e), code: e.code, region: e.zone || '' };
+  const region = isVendor() ? keep.region || '' : zoneOfCode(e.store) || (e.store ? keep.region || '' : '') || keep.region || '';
+  if (k === 'requests') return { d: JSON.stringify(e), store: e.store || '', region };
+  return { d: JSON.stringify(e), store: e.store || '', state: tstate(e), req: e.req || '', region, vendor: isVendor() ? keep.vendor || Cloud.me.email : vendorLogin(e.vendor) };
+}
 function fireKeys() { let n = 0; S.stores.forEach(s => { if (!s.key) { s.key = newKey(); n++; } }); return n; }
 async function firePush() {
   if (Cloud.busy) { Cloud.again = true; return; }
   Cloud.busy = true; Cloud.again = false; paintStore();
   const ops = [];
   try {
-    if (isAdmin()) {
-      fireKeys();
-      if (Cloud.meta.settings.settings && Cloud.meta.settings.settings.json !== settingsJSON()) { const j = settingsJSON(); ops.push(['set', fdoc('settings', 'settings'), { d: j }]); Cloud.meta.settings.settings.json = j; }
-      const uj = JSON.stringify(S.users || []);
-      if (uj !== Fire.usersJSON) {
-        let old = []; try { old = JSON.parse(Fire.usersJSON || '[]'); } catch (e) { }
-        const now = new Set();
-        (S.users || []).forEach(u => { const em = String(u.email || '').toLowerCase(); if (!em) return; now.add(em); ops.push(['set', fdoc('users', em), { email: em, name: u.name || '', role: u.role === 'admin' ? 'admin' : 'desk' }]); });
-        old.forEach(u => { const em = String(u.email || '').toLowerCase(); if (em && !now.has(em) && em !== Cloud.me.email) ops.push(['del', fdoc('users', em)]); });
-        Fire.usersJSON = uj;
-      }
-    }
+    if (isDesk()) fireKeys();
+    if (isAll() && Cloud.meta.settings.settings && Cloud.meta.settings.settings.json !== settingsJSON()) { const j = settingsJSON(); ops.push(['set', fdoc('settings', 'settings'), { d: j }]); Cloud.meta.settings.settings.json = j; }
     const gonePub = [];
     for (const k of ['stores', 'requests', 'tickets']) {
-      if (k === 'stores' && !isAdmin()) continue;
+      if (isVendor() && k !== 'tickets') continue;
       const seen = new Set();
       for (const e of S[k]) {
         const id = keyOf(k, e), j = JSON.stringify(e); seen.add(id);
-        const m = Cloud.meta[k][id];
-        if (m && m.json === j) continue;
+        const m = Cloud.meta[k][id], data = fdata(k, e, m);
+        if (m && m.json === j && (m.region || '') === (data.region || '') && (k !== 'tickets' || (m.vendor || '') === (data.vendor || ''))) continue;
+        if (isVendor() && !m) continue;
         if (k === 'stores' && m) { try { const was = JSON.parse(m.json); if (was.key && was.key !== e.key) gonePub.push(was.key); } catch (x) { } }
-        ops.push(['set', fdoc(k, id), fdata(k, e)]); Cloud.meta[k][id] = { json: j };
+        ops.push(['set', fdoc(k, id), data]); Cloud.meta[k][id] = { json: j, region: data.region || '', vendor: data.vendor || '' };
       }
-      for (const id of Object.keys(Cloud.meta[k])) if (!seen.has(id)) {
+      if (!isVendor()) for (const id of Object.keys(Cloud.meta[k])) if (!seen.has(id)) {
         if (k === 'stores') { try { const was = JSON.parse(Cloud.meta[k][id].json); if (was.key) gonePub.push(was.key); } catch (x) { } }
         ops.push(['del', fdoc(k, id)]); delete Cloud.meta[k][id];
       }
@@ -4005,13 +4057,13 @@ function pubSummary(s) {
   const open = ts.filter(t => ['open', 'hold'].includes(tstate(t))).sort((a, b) => b.raisedAt.localeCompare(a.raisedAt) || b.id.localeCompare(a.id)).slice(0, 30);
   const closed = ts.filter(t => tstate(t) === 'closed').sort((a, b) => closedAt(b).localeCompare(closedAt(a))).slice(0, 10);
   const row = t => { const h = health(t), n = nextStage(t); return { id: t.id, title: t.title, stage: stageBy(cur(t).stage).name, raised: t.raisedAt, by: t.by || '', state: h.kind === 'closed' ? 'closed' : h.kind === 'hold' ? 'hold' : 'open', next: n ? n.name : '', due: h.due || '', late: h.kind === 'late', closed: h.kind === 'closed' ? closedAt(t) : '', ref: String(t.src || '').startsWith('qr:') ? t.src.slice(3) : '' }; };
-  return { code: s.code, name: s.name, org: S.org, cats: S.categories, tickets: open.map(row).concat(closed.map(row)) };
+  return { code: s.code, name: s.name, org: S.org, cats: S.categories, region: s.zone || '', tickets: open.map(row).concat(closed.map(row)) };
 }
 function firePublicOps(ops) {
   if (!isDesk()) return;
   const marks = {};
   S.stores.forEach(s => {
-    if (!s.key) return;
+    if (!s.key || (isPM() && !Team.regions.includes(s.zone))) return;
     const p = pubSummary(s), h = hash(JSON.stringify(p));
     if (Fire.pubHash[s.key] === h) return;
     ops.push(['set', Fire.db.collection(FCOL.pub).doc(s.key), p]); Fire.pubHash[s.key] = h; marks[s.key] = h;
@@ -4050,7 +4102,7 @@ function fireDropPhoto(id) { if (!Fire.st) return; [id, id.replace(/\.jpg$/, '_t
 
 /* ---------- weekly backup to Storage, kept six months ---------- */
 async function fireBackup(manual) {
-  if (!isDesk() || !Fire.st) return false;
+  if (!isAll() || !Fire.st) return false;
   const ref = fdoc('settings', 'backup'), claim = { last: today(), by: Cloud.me.name || 'Desk team', at: new Date().toISOString() };
   const ok = await Fire.db.runTransaction(async tx => { const s = await tx.get(ref), b = s.exists ? s.data() : {}; if (!manual && b.last && diffDays(b.last, today()) < 7) return false; tx.set(ref, claim); return true; });
   if (!ok) return false;
@@ -4074,13 +4126,14 @@ async function fireSetup(copyLocal) {
   (base.stores || []).forEach(s => { if (!s.key) s.key = newKey(); });
   const num = (a, p) => a.reduce((m, x) => Math.max(m, Number(String(x.id).replace(p, '')) || 0), 0);
   const ops = [['set', fdoc('settings', 'counters'), { tkt: num(base.tickets, 'TKT-') + 1, req: num(base.requests, 'REQ-') + 1 }], ['set', fdoc('settings', 'backup'), {}], ['set', fdoc('settings', 'public'), { h: {} }]];
-  base.users.forEach(u => { if (u.email) ops.push(['set', fdoc('users', String(u.email).toLowerCase()), { email: String(u.email).toLowerCase(), name: u.name || '', role: u.role === 'admin' ? 'admin' : 'desk' }]); });
+
   if (copyLocal) {
     base.requests.forEach(r => ops.push(['set', fdoc('requests', r.id), fdata('requests', r)]));
     base.tickets.forEach(t => ops.push(['set', fdoc('tickets', t.id), fdata('tickets', t)]));
     (base.stores || []).forEach(s => ops.push(['set', fdoc('stores', s.code), fdata('stores', s)]));
   }
-  ops.push(['set', fdoc('settings', 'settings'), { d: JSON.stringify(pick(base, SETTING_KEYS)) }]);   // last, so a half-finished setup shows the set-up screen again
+  if (!copyLocal) base.stages = WORKFLOW.map(x => Object.assign({}, x));
+  ops.push(['set', fdoc('settings', 'settings'), { d: JSON.stringify(pick(base, SETTING_KEYS.filter(k => k !== 'users'))) }]);   // last, so a half-finished setup shows the set-up screen again
   await fireCommit(ops);
 }
 
@@ -4125,7 +4178,7 @@ async function fireSubmit(f) {
       await Fire.st.ref(path).put(blob, { contentType: 'image/jpeg' }); photos.push(path);
     }
     const at = new Date().toISOString();
-    await ref.set({ k: Fire.kiosk, store: Cloud.store.code, title: clip(d.title, 140), desc: clip(d.desc, 1000), asset: clip(d.asset, 80), category: clip(d.category, 60), priority: ['normal', 'high', 'critical'].includes(d.priority) ? d.priority : 'normal', by: clip(d.by, 80), contact: clip(d.contact, 20), photos, at });
+    await ref.set({ k: Fire.kiosk, store: Cloud.store.code, region: (Fire.pub && Fire.pub.region) || '', title: clip(d.title, 140), desc: clip(d.desc, 1000), asset: clip(d.asset, 80), category: clip(d.category, 60), priority: ['normal', 'high', 'critical'].includes(d.priority) ? d.priority : 'normal', by: clip(d.by, 80), contact: clip(d.contact, 20), photos, at });
     const l = pendList(); l.unshift({ ref: ref.id, title: clip(d.title, 140), at }); try { localStorage.setItem(pendKey(), JSON.stringify(l.slice(0, 30))); } catch (e) { }
     kioskPhotos.forEach(p => URL.revokeObjectURL(p.url)); kioskPhotos = [];
     renderStorePage({ sent: true }); scrollTo(0, 0);
@@ -4138,7 +4191,7 @@ async function fireInbox() {
   if (Fire.inboxBusy) { Fire.inboxAgain = true; return; }
   Fire.inboxBusy = true; Fire.inboxAgain = false; let made = [];
   try {
-    const snap = await Fire.db.collection(FCOL.inbox).get();
+    const snap = await fireQ('inbox').get();
     for (const d of snap.docs) {
       const x = d.data() || {};
       if (S.tickets.some(t => t.src === 'qr:' + d.id)) { d.ref.delete().catch(() => { }); continue; }
@@ -4149,10 +4202,11 @@ async function fireInbox() {
         raisedAt: String(x.at || '').slice(0, 10) });
       t.store = st ? st.code : clip(x.store, 40); t.via = 'QR'; t.src = 'qr:' + d.id;
       t.photos = (Array.isArray(x.photos) ? x.photos : []).filter(p => typeof p === 'string' && p.startsWith('ticketdesk/inbox/')).slice(0, 4).map(p => ({ id: p, at: t.raisedAt, by: t.by || 'Store', src: 'Store QR' }));
-      const ok = await Fire.db.runTransaction(async tx => { const s = await tx.get(d.ref); if (!s.exists) return false; tx.set(fdoc('tickets', t.id), fdata('tickets', t)); tx.delete(d.ref); return true; });
+      const fdt = fdata('tickets', t); if (!fdt.region) fdt.region = x.region || '';
+      const ok = await Fire.db.runTransaction(async tx => { const s = await tx.get(d.ref); if (!s.exists) return false; tx.set(fdoc('tickets', t.id), fdt); tx.delete(d.ref); return true; });
       if (!ok) continue;
       remember('sites', t.site); remember('categories', t.category);
-      S.tickets.push(t); Cloud.meta.tickets[t.id] = { json: JSON.stringify(t) }; made.push(t);
+      const fd = fdata('tickets', t); S.tickets.push(t); Cloud.meta.tickets[t.id] = { json: JSON.stringify(t), region: fd.region, vendor: fd.vendor }; made.push(t);
     }
   } catch (e) { if (e.code !== 'permission-denied') Cloud.err = 'Store submissions could not be picked up: ' + (e.message || e); }
   finally {
@@ -4164,11 +4218,13 @@ async function fireInbox() {
 
 /* ---------- the parts of the gate screens that differ in Firebase mode ---------- */
 function fireGate(box, who, k) {
-  if (Cloud.screen === 'signin') return box(k ? 'Report a problem' : 'Sign in to Ticket Desk', (Cloud.err ? `<span class="bad">${esc(Cloud.err)}</span><br>` : '') + 'Use the same account as SiteLine.',
-    `<button class="btn primary" data-act="fireGoogle">Continue with Google</button></div><form data-form="fireLink" class="row-btns" style="margin-top:12px"><input type="email" name="email" required placeholder="name@yourcompany.com" aria-label="Email for a sign-in link" style="flex:1 1 220px"><button class="btn">Email me a sign-in link</button></form><div>`);
+  if (Cloud.screen === 'signin') return box('Sign in to Ticket Desk', (Cloud.err ? `<span class="bad">${esc(Cloud.err)}</span><br>` : '') + 'Use the login ID and password you were given.',
+    `</div><form data-form="fireLogin" class="login-f"><label class="f">Login ID<input type="text" name="id" required autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="pm.north"></label>
+      <label class="f">Password<input type="password" name="pw" required autocomplete="current-password" minlength="6"></label><button class="btn primary">Sign in</button></form>
+      <p class="help" style="margin-top:14px">SiteLine portfolio managers can also <button type="button" class="linkish" data-act="fireGoogle">sign in with Google</button>. Forgot your password? Ask the super admin for a new login.</p><div>`);
   if (Cloud.screen === 'linksent') return box('Check your email', `A sign-in link was sent to <b>${esc(Cloud.linkTo)}</b>. Open it on this device. It can take a minute; look in spam too.`, `<button class="btn" data-act="retry">Back</button>`);
   if (Cloud.screen === 'setup') return box('Ticket Desk is not set up in Firebase yet', `It uses the same Firebase project as SiteLine, in its own collections. Setting up takes a few seconds. ${who}`, `<button class="btn primary" data-act="cloudSetup">Set up Ticket Desk now</button>${localHas() ? `<label class="chk"><input type="checkbox" id="copyLocal" checked> Copy the ${localHas()} tickets saved in this browser</label>` : ''}`);
-  if (Cloud.screen === 'denied') return box('Your account is not on the desk team', `${who} Ask the Ticket Desk admin to add this email in Settings, Desk team.`, `<button class="btn" data-act="signout">Use another account</button>`);
+  if (Cloud.screen === 'denied') return box(Cloud.off ? 'This login is switched off' : 'This account has no Ticket Desk login', Cloud.off ? 'Ask the super admin to switch it on again.' : `${who} Ask the super admin to create a login for you in Settings, Logins.`, `<button class="btn" data-act="signout">Use another login</button>`);
   return null;
 }
 function fireDataSection() {
@@ -4180,17 +4236,475 @@ function fireDataSection() {
     <p class="help">${S.stores.length} stores, ${S.requests.length} requests and ${S.tickets.length} tickets. Signed in as ${esc(Cloud.me.name || 'desk user')}.</p></div></section>`;
 }
 
+/* ---------- team: logins, roles, regions, the vendor workflow, reports and PDFs ----------
+   Roles in Firebase mode: super admin and project head see everything; a project manager (PM) sees the stores of their
+   regions; a vendor sees only the jobs assigned to them. Stores raise problems from their QR code without a login. */
+const ZONES = ['North', 'East', 'West', 'South'];
+const LOGIN_DOMAIN = 'thck-ticketdesk.app';
+const Team = { regions: [], vendorName: '', id: '' };
+const ROLE_NAMES = { super: 'Super admin', head: 'Project head', pm: 'Project manager', vendor: 'Vendor' };
+const isAll = () => !Cloud.on || ['super', 'head', 'admin'].includes(Cloud.role);
+const isPM = () => Cloud.on && Cloud.role === 'pm';
+const isVendor = () => Cloud.on && Cloud.role === 'vendor';
+const isSuper = () => !Cloud.on || ['super', 'admin'].includes(Cloud.role);
+const loginEmail = id => { id = String(id || '').trim().toLowerCase().replace(/\s+/g, ''); return !id ? '' : id.includes('@') ? id : id + '@' + LOGIN_DOMAIN; };
+const loginId = em => String(em || '').toLowerCase().endsWith('@' + LOGIN_DOMAIN) ? String(em).slice(0, -LOGIN_DOMAIN.length - 1) : String(em || '');
+const userBy = em => (S.users || []).find(u => String(u.email).toLowerCase() === String(em || '').toLowerCase());
+
+/* the workflow agreed for stores: QR > PM assigns vendor > vendor rate > approval > work with sign and stamp > PM closes */
+const WORKFLOW = [
+  { id: 'raised', name: 'Ticket raised', target: 0, role: 'raised' },
+  { id: 'assigned', name: 'Assigned to vendor', target: 1, role: 'assigned' },
+  { id: 'quote', name: 'Rate shared by vendor', target: 1, role: 'quote' },
+  { id: 'sent', name: 'Sent for approval', target: 1, role: 'sent' },
+  { id: 'approved', name: 'Rate approved', target: 2, role: 'approved' },
+  { id: 'work', name: 'Work done by vendor', target: 5, role: 'work' },
+  { id: 'done', name: 'Closed by PM', target: 2, role: 'done' }
+];
+const STAFF = ['super', 'head', 'pm', 'admin', 'desk'];
+const MOVERS = { quote: STAFF.concat('vendor'), work: STAFF.concat('vendor') };
+const canMoveTo = st => !Cloud.on || (MOVERS[st.role] || STAFF).includes(Cloud.role);
+/* the stages this person may move a ticket to: staff can skip ahead, a vendor only takes the next step */
+function movable(t) {
+  const after = S.stages.slice(curIdx(t) + 1);
+  if (isVendor()) return after.slice(0, 1).filter(canMoveTo);
+  return after.filter(canMoveTo);
+}
+const photosOf = (t, kind) => (t.photos || []).filter(p => (p.kind || '') === kind);
+const jobReady = t => photosOf(t, 'job').length > 0 && photosOf(t, 'ack').length > 0;
+function moveBlock(t, st) {
+  if ((st.role === 'work' || st.role === 'done') && Fire.on && !jobReady(t)) return `${st.role === 'work' ? 'The job cannot be marked done' : 'The ticket cannot be closed'} without ${photosOf(t, 'job').length ? '' : 'photos of the finished job'}${!photosOf(t, 'job').length && !photosOf(t, 'ack').length ? ' and ' : ''}${photosOf(t, 'ack').length ? '' : 'the store acknowledgement (sign and stamp)'}. Add them under Photos first; they can be added later too.`;
+  if (st.role === 'quote' && isVendor() && !(t.rates || []).length && t.quote == null) return '';
+  return '';
+}
+/* a one-time switch to the store workflow, while no ticket uses the old steps */
+function fireWorkflow() {
+  if (S.stages.some(s => s.role === 'sent') || S.tickets.length) return false;
+  S.stages = WORKFLOW.map(x => Object.assign({}, x)); return true;
+}
+
+/* ---------- regions ---------- */
+const CITY_ZONE = {
+  North: 'delhi,gurgaon,gurugram,noida,ghaziabad,faridabad,chandigarh,mohali,panchkula,zirakpur,ludhiana,amritsar,jalandhar,patiala,bathinda,jaipur,jodhpur,udaipur,kota,ajmer,bikaner,alwar,lucknow,kanpur,agra,varanasi,prayagraj,allahabad,meerut,bareilly,aligarh,moradabad,gorakhpur,dehradun,haridwar,rishikesh,haldwani,shimla,manali,dharamshala,srinagar,jammu,karnal,panipat,ambala,hisar,rohtak,sonipat,mathura,jhansi,saharanpur,muzaffarnagar,ayodhya,sikar,bhilwara,ghaziabad',
+  East: 'kolkata,calcutta,howrah,siliguri,durgapur,asansol,kharagpur,burdwan,bardhaman,bhubaneswar,cuttack,rourkela,puri,sambalpur,berhampur,patna,gaya,muzaffarpur,bhagalpur,darbhanga,ranchi,jamshedpur,dhanbad,bokaro,hazaribagh,guwahati,shillong,agartala,imphal,aizawl,dimapur,kohima,gangtok,silchar,dibrugarh,jorhat,tezpur,itanagar',
+  West: 'mumbai,bombay,thane,kalyan,dombivli,vasai,virar,bhiwandi,mira road,mira bhayandar,panvel,pune,pimpri,chinchwad,nagpur,nashik,aurangabad,sambhajinagar,kolhapur,solapur,sangli,satara,amravati,akola,jalgaon,ahmedabad,surat,vadodara,baroda,rajkot,bhavnagar,jamnagar,gandhinagar,anand,bharuch,vapi,valsad,navsari,junagadh,goa,panaji,panjim,margao,mapusa,vasco,indore,bhopal,gwalior,jabalpur,ujjain,sagar,raipur,bilaspur,bhilai,durg,daman,silvassa',
+  South: 'bengaluru,bangalore,mysuru,mysore,mangaluru,mangalore,hubli,hubballi,dharwad,belgaum,belagavi,davangere,shimoga,shivamogga,tumkur,chennai,madras,coimbatore,madurai,tiruchirappalli,trichy,salem,vellore,tirunelveli,erode,tiruppur,thoothukudi,hosur,kanchipuram,hyderabad,secunderabad,warangal,karimnagar,nizamabad,vijayawada,visakhapatnam,vizag,guntur,nellore,tirupati,kurnool,rajahmundry,kakinada,anantapur,kochi,cochin,ernakulam,thiruvananthapuram,trivandrum,kozhikode,calicut,thrissur,kannur,kollam,kottayam,palakkad,alappuzha,pondicherry,puducherry'
+};
+const ZONE_WORDS = { north: 'North', east: 'East', west: 'West', south: 'South', n: 'North', e: 'East', w: 'West', s: 'South' };
+function zoneGuess(s) {
+  const r = String(s.region || '').trim().toLowerCase(); if (ZONE_WORDS[r]) return ZONE_WORDS[r];
+  const z = ZONES.find(z => r.includes(z.toLowerCase())); if (z) return z;
+  const hay = (String(s.city || '') + ' ' + String(s.name || '')).toLowerCase();
+  for (const zone of ZONES) if (CITY_ZONE[zone].split(',').some(c => c && new RegExp('\\b' + c.replace(/ /g, '\\s+') + '\\b').test(hay))) return zone;
+  return '';
+}
+const zoneOfCode = code => { const s = code && storeByCode(code); return (s && s.zone) || ''; };
+const zoneOf = t => zoneOfCode(t.store) || ((storeOf(t) || {}).zone) || '';
+const pmsFor = zone => (S.users || []).filter(u => u.role === 'pm' && u.active !== false && (u.regions || []).includes(zone));
+const pmNames = zone => pmsFor(zone).map(u => u.name || loginId(u.email)).join(', ');
+/* the vendor login a ticket belongs to, from the vendor name on it */
+function vendorLogin(name) {
+  const n = String(name || '').trim().toLowerCase(); if (!n) return '';
+  const u = (S.users || []).find(u => u.role === 'vendor' && u.active !== false && String(u.vendorName || u.name || '').trim().toLowerCase() === n);
+  return u ? String(u.email).toLowerCase() : '';
+}
+/* what each person loads: the rules check the same thing */
+function fireQ(k) {
+  const c = Fire.db.collection(FCOL[k]), z = (Team.regions.length ? Team.regions : ['none']).slice(0, 10);
+  if (isAll()) return c;
+  if (isPM()) return ['tickets', 'requests', 'stores', 'inbox'].includes(k) ? c.where('region', 'in', z) : k === 'users' ? c.where('role', 'in', ['pm', 'vendor']) : c;
+  if (isVendor()) return k === 'tickets' ? c.where('vendor', '==', Cloud.me.email) : k === 'users' ? c.where('email', '==', Cloud.me.email) : null;
+  return null;
+}
+
+/* ---------- navigation by role ---------- */
+function teamNav() {
+  const nav = $('.rail nav'); if (!nav) return;
+  const add = (h, label, svg) => { if (!nav.querySelector(`a[href="#${h}"]`)) nav.insertAdjacentHTML('beforeend', `<a href="#${h}"><svg class="i" viewBox="0 0 24 24" aria-hidden="true">${svg}</svg>${label}</a>`); };
+  add('visit', 'Store visits', '<path d="M5 4h11l3 3v13H5z"/><path d="M8 11l2.5 2.5L16 8"/><path d="M8 17h8"/>');
+  add('reports', 'Reports', '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>');
+  const show = { dashboard: true, tickets: !isVendor(), qr: !isVendor(), visit: isDesk(), reports: isDesk(), settings: true };
+  nav.querySelectorAll('a').forEach(a => { const h = a.getAttribute('href').slice(1); a.hidden = show[h] === false; });
+  const d = nav.querySelector('a[href="#dashboard"]'); if (d && isVendor()) d.lastChild.textContent = 'My jobs';
+  $$('.topbar [data-act="mailAdd"]').forEach(b => b.hidden = isVendor());
+  $$('.topbar [data-act="new"]').forEach(b => b.hidden = isVendor());
+}
+function vendorPing(t) {
+  toast(`New job ${t.id}: ${clip(t.title, 50)}`);
+  try { if (window.Notification && Notification.permission === 'granted') new Notification('New job from ' + S.org, { body: `${t.id} ${t.title}\n${t.site}` }); } catch (e) { }
+}
+
+/* ---------- logins ---------- */
+async function fireLogin(f) {
+  const e = f.elements, em = loginEmail(e.id.value), b = f.querySelector('button.primary');
+  if (!em) return toast('Type your login ID', true);
+  b.disabled = true; b.textContent = 'Signing in…';
+  try { await Fire.auth.signInWithEmailAndPassword(em, e.pw.value); location.reload(); }
+  catch (x) { b.disabled = false; b.textContent = 'Sign in'; toast(/wrong-password|invalid-credential|user-not-found|invalid-login/.test(x.code || '') ? 'Login ID or password is wrong' : /too-many/.test(x.code || '') ? 'Too many tries. Wait a few minutes.' : 'Could not sign in: ' + (x.code || x.message), true); }
+}
+/* a second Firebase app creates the account, so the admin stays signed in */
+async function createLogin(f) {
+  const e = f.elements, id = String(e.id.value || '').trim().toLowerCase(), em = loginEmail(id), role = e.role.value, name = clip(e.name.value, 80);
+  const regions = role === 'pm' ? $$('input[name=zone]:checked', f).map(x => x.value) : [], vendorName = role === 'vendor' ? clip(e.vendorName.value, 80) : '';
+  if (!name) return toast('Type the person\'s name', true);
+  if (!/^[a-z0-9._@-]{3,60}$/.test(id)) return toast('Login ID: 3 to 60 letters, digits, dot, dash or underscore', true);
+  if (userBy(em)) return toast('That login ID is already used', true);
+  if (role === 'pm' && !regions.length) return toast('Pick the regions this PM looks after', true);
+  if (role === 'vendor' && !vendorName) return toast('Type the vendor company name, as used on tickets', true);
+  if (String(e.pw.value).length < 6) return toast('The password needs at least 6 characters', true);
+  const b = f.querySelector('button.primary'); b.disabled = true;
+  let uid = '';
+  try {
+    const fb = Fire.fb, sec = fb.apps.find(a => a.name === 'td-make') || fb.initializeApp(fb.app().options, 'td-make');
+    const cred = await sec.auth().createUserWithEmailAndPassword(em, e.pw.value); uid = cred.user.uid; await sec.auth().signOut();
+  } catch (x) { b.disabled = false; return toast(x.code === 'auth/email-already-in-use' ? 'That login ID was used before. Pick another one.' : x.code === 'auth/operation-not-allowed' ? 'Password logins are switched off in Firebase (Authentication, Sign-in method, Email/Password).' : 'Could not create the login: ' + (x.code || x.message), true); }
+  const u = { email: em, id, name, role, regions, vendorName, phone: clip(e.phone.value, 20), notify: clip(String(e.notify.value || '').toLowerCase(), 120), uid, active: true, created: new Date().toISOString(), by: Cloud.me.name || '' };
+  try { await fdoc('users', em).set(u); } catch (x) { b.disabled = false; return toast('The account was made but not saved to Ticket Desk: ' + (x.code || x.message), true); }
+  if (role === 'vendor') remember('vendors', vendorName);
+  S.users.push(u); save(); f.reset(); b.disabled = false; refresh();
+  dialog(`<div class="dlg"><div class="dlg-h"><div><h2>Login ready for ${esc(name)}</h2><p>${esc(ROLE_NAMES[role])}${regions.length ? ', ' + esc(regions.join(', ')) : ''}${vendorName ? ', ' + esc(vendorName) : ''}</p></div>${closeBtn}</div>
+    <div class="dlg-b"><dl class="kv"><div><dt>Web address</dt><dd>${esc(baseUrl())}</dd></div><div><dt>Login ID</dt><dd class="num">${esc(id)}</dd></div><div><dt>Password</dt><dd>The one you just typed</dd></div></dl>
+    <p class="help" style="margin-top:10px">Send the address and login ID. Share the password separately, for example by phone. They can change it in Settings, My account.</p></div>
+    <div class="dlg-f">${u.phone ? `<a class="btn" target="_blank" rel="noopener" href="https://wa.me/${esc(waNum(u.phone))}?text=${encodeURIComponent(`Your ${S.org} login\n${baseUrl()}\nLogin ID: ${id}\nPassword: I will share it separately.`)}">WhatsApp the login ID</a>` : ''}<button class="btn primary" data-act="close">Done</button></div></div>`);
+}
+const waNum = p => { const d = String(p || '').replace(/\D/g, ''); return d.length === 10 ? '91' + d : d; };
+async function setUser(em, patch) {
+  const u = userBy(em); if (!u) return;
+  try { await fdoc('users', em).set(Object.assign({}, u, patch)); Object.assign(u, patch); refresh(); toast('Saved'); } catch (x) { toast('Not saved: ' + (x.code || x.message), true); }
+}
+async function rmUser(em) {
+  const u = userBy(em); if (!u || !confirm(`Remove the login ${loginId(u.email)} (${u.name})? They will not be able to sign in again. Tickets stay as they are.`)) return;
+  try { await fdoc('users', em).delete(); S.users = S.users.filter(x => x !== u); refresh(); toast('Login removed'); } catch (x) { toast('Not removed: ' + (x.code || x.message), true); }
+}
+async function changePassword(f) {
+  const a = f.elements.pw.value, b = f.elements.pw2.value;
+  if (a.length < 6) return toast('At least 6 characters', true); if (a !== b) return toast('The two passwords are not the same', true);
+  try { await Fire.auth.currentUser.updatePassword(a); f.reset(); toast('Password changed'); }
+  catch (x) { toast(x.code === 'auth/requires-recent-login' ? 'For safety, sign out and in again, then change it.' : 'Not changed: ' + (x.code || x.message), true); }
+}
+function accountSection() {
+  if (!Fire.on) return '';
+  const pw = Fire.auth && Fire.auth.currentUser && (Fire.auth.currentUser.providerData || []).some(p => p.providerId === 'password');
+  return `<section class="card"><header><div><h2>My account</h2><p>${esc(Cloud.me.name || '')}, ${esc(ROLE_NAMES[Cloud.role] || '')}${Team.regions.length && isPM() ? ', ' + esc(Team.regions.join(', ')) : ''}${Team.vendorName ? ', ' + esc(Team.vendorName) : ''}. Login ID <b class="num">${esc(Team.id || loginId(Cloud.me.email))}</b>.</p></div></header><div class="body" style="display:grid;gap:12px">
+    ${pw ? `<form data-form="password" class="grid3"><label class="f">New password<input type="password" name="pw" minlength="6" required autocomplete="new-password"></label><label class="f">Type it again<input type="password" name="pw2" minlength="6" required autocomplete="new-password"></label><div class="f" style="align-self:end"><button class="btn primary">Change password</button></div></form>` : '<p class="help">You sign in with Google, so there is no password to change here.</p>'}
+    ${isVendor() && window.Notification && Notification.permission !== 'granted' ? `<div class="btn-row"><button class="btn" data-act="notifyOn">Show a pop-up when a new job comes in</button></div>` : ''}
+    <div class="btn-row">${installEvt ? `<button class="btn" data-act="install">Install as an app</button>` : ''}<button class="btn" data-act="signout">Sign out</button></div></div></section>`;
+}
+function usersSection() {
+  if (!Fire.on || !isAll()) return '';
+  const rows = (S.users || []).slice().sort((a, b) => (Object.keys(ROLE_NAMES).indexOf(a.role) - Object.keys(ROLE_NAMES).indexOf(b.role)) || String(a.name).localeCompare(String(b.name)));
+  const can = isSuper();
+  return `<section class="card"><header><div><h2>Logins</h2><p>Each person signs in with a login ID and password. Super admins and project heads see all India; a PM sees the stores of their regions; a vendor sees only the jobs given to them.</p></div></header><div class="body" style="display:grid;gap:14px">
+    ${rows.length ? `<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Name</th><th>Login ID</th><th>Role</th><th class="hide-s">Regions or company</th><th class="hide-s">Phone</th><th></th></tr></thead><tbody>${rows.map(u => `<tr${u.active === false ? ' class="off"' : ''}><td><b>${esc(u.name)}</b>${u.active === false ? ' <span class="chip">Switched off</span>' : ''}</td><td class="num">${esc(u.id || loginId(u.email))}</td><td>${esc(ROLE_NAMES[u.role] || u.role)}</td>
+      <td class="hide-s">${u.role === 'pm' ? (can ? ZONES.map(z => `<label class="zchk"><input type="checkbox" data-uzone="${esc(u.email)}" value="${z}" ${(u.regions || []).includes(z) ? 'checked' : ''}>${z}</label>`).join('') : esc((u.regions || []).join(', '))) : u.role === 'vendor' ? esc(u.vendorName) : 'All India'}</td><td class="hide-s">${esc(u.phone || '')}</td>
+      <td class="r" style="white-space:nowrap">${can && u.email !== Cloud.me.email ? `<button class="btn sm" data-act="userToggle" data-email="${esc(u.email)}">${u.active === false ? 'Switch on' : 'Switch off'}</button><button class="btn ghost sm" data-act="userRm" data-email="${esc(u.email)}" aria-label="Remove ${esc(u.name)}">${icon('trash')}</button>` : ''}</td></tr>`).join('')}</tbody></table></div>` : '<p class="help">No logins yet. Create your own super admin login first.</p>'}
+    ${can ? `<form data-form="login" class="login-new"><h3 class="sec">Create a login</h3><div class="grid3">
+      <label class="f">Name<input type="text" name="name" required maxlength="80" placeholder="Rahul Kumar"></label>
+      <label class="f">Login ID <small>letters, digits, dot</small><input type="text" name="id" required maxlength="60" autocapitalize="none" spellcheck="false" placeholder="pm.north"></label>
+      <label class="f">Role<select name="role">${Object.entries(ROLE_NAMES).map(([k, v]) => `<option value="${k}"${k === 'pm' ? ' selected' : ''}>${v}</option>`).join('')}</select></label>
+      <div class="f" data-for="pm"><span>Regions</span><div class="zones">${ZONES.map(z => `<label class="zchk"><input type="checkbox" name="zone" value="${z}">${z}</label>`).join('')}</div></div>
+      <label class="f" data-for="vendor" hidden>Vendor company <small>as written on tickets</small><input type="text" name="vendorName" list="dl-vendors" maxlength="80"></label>
+      <label class="f">Mobile <small>for WhatsApp</small><input type="tel" name="phone" maxlength="20" placeholder="98xxxxxxxx"></label>
+      <label class="f">Email for notices <small>optional</small><input type="email" name="notify" maxlength="120"></label>
+      <label class="f">Password <small>at least 6</small><input type="password" name="pw" required minlength="6" autocomplete="new-password"></label>
+      <div class="f" style="align-self:end"><button class="btn primary">${icon('plus')}Create login</button></div></div>${dlist('dl-vendors', S.vendors)}
+      <p class="help">Forgotten passwords cannot be read back. Switch the old login off and create a new one; tickets are not affected.</p></form>` : ''}</div></section>
+  <section class="card"><header><div><h2>Approvals</h2><p>Rate approvals are sent to this address from a ticket.</p></div></header><div class="body grid2">
+    <label class="f">Project head email<input type="email" data-desk="headEmail" value="${esc(S.desk.headEmail || '')}" placeholder="projecthead@company.com" ${isAll() ? '' : 'disabled'}></label>
+    <label class="f">Project head name<input type="text" data-desk="headName" value="${esc(S.desk.headName || '')}" maxlength="80" ${isAll() ? '' : 'disabled'}></label></div></section>`;
+}
+
+/* ---------- photos by purpose ---------- */
+function photoSections(t) {
+  const key = 't:' + t.id, g = (kind, title, help, btn) => { const l = photosOf(t, kind); return `<div class="psec"><h4>${title} <span class="help">${l.length || ''}</span></h4>${l.length ? thumbs(key, l, { small: true }) : `<p class="help">${help}</p>`}<div class="btn-row">${photoButtons(key, true, kind, btn)}</div></div>`; };
+  const vend = isVendor();
+  return `<section><h3 class="sec">Photos</h3><div class="psecs">
+    ${g('', 'Problem', 'Photos of the problem, from the store or the visit.', vend ? '' : '')}
+    ${g('job', 'Job done', 'Photos of the finished work. Needed to close the job.', 'Job photo')}
+    ${g('ack', 'Store sign and stamp', 'Photo of the job sheet signed and stamped by the store. Needed to close the job.', 'Sign and stamp')}</div></section>`;
+}
+
+/* ---------- rate card (vendor's quote) ---------- */
+const rateTotal = t => (t.rates || []).reduce((a, r) => a + (Number(r.qty) || 0) * (Number(r.rate) || 0), 0);
+function rateEditor(t) {
+  const rows = (t.rates && t.rates.length ? t.rates : [{ item: '', qty: 1, rate: '' }]).concat([{ item: '', qty: '', rate: '' }]);
+  return `<div class="span2 rates"><div class="rate-h"><span>Item or work</span><span>Qty</span><span>Rate</span></div>${rows.map((r, i) => `<div class="rate-r"><input type="text" name="ri${i}" value="${esc(r.item || '')}" maxlength="120" aria-label="Item ${i + 1}" placeholder="${i ? '' : 'Replace 4 tube lights'}"><input type="number" name="rq${i}" value="${esc(r.qty ?? '')}" min="0" step="any" aria-label="Quantity ${i + 1}"><input type="number" name="rr${i}" value="${esc(r.rate ?? '')}" min="0" step="any" aria-label="Rate ${i + 1}"></div>`).join('')}
+    <button type="button" class="btn sm" data-act="rateRow">${icon('plus')}Another line</button><p class="help" id="rateSum">Total ${fmtMoney(rateTotal(t))}. Approximate is fine; taxes go on the final bill.</p></div>`;
+}
+function readRates(f) {
+  const out = []; for (let i = 0; i < 40; i++) { const it = f.elements['ri' + i]; if (!it) break; const item = clip(it.value, 120), qty = num(f.elements['rq' + i].value), rate = num(f.elements['rr' + i].value); if (item || rate) out.push({ item, qty: qty ?? 1, rate: rate ?? 0 }); }
+  return out;
+}
+
+/* ---------- what a ticket shows, by role ---------- */
+function teamActions(t) {
+  if (!Fire.on) return '';
+  const st = stageBy(cur(t).stage), role = st.role, b = [];
+  if (isDesk()) {
+    if (t.vendor && ['assigned', 'quote', 'sent', 'approved'].includes(role)) b.push(`<button class="btn sm" data-act="notifyVendor">Tell the vendor</button>`);
+    if (t.quote != null || (t.rates || []).length) b.push(`<button class="btn sm" data-act="quotePdf">${icon('down')}Rate card PDF</button>`);
+    if (role === 'quote' || role === 'sent') b.push(`<button class="btn sm" data-act="sendApproval">${icon('mail')}Send for approval</button>`);
+    if (role === 'sent' && isAll()) b.push(`<button class="btn sm primary" data-act="approveRate">Approve rate</button>`);
+    if (['work', 'done'].includes(role)) b.push(`<button class="btn sm" data-act="jobPdf">${icon('down')}Job sheet PDF</button>`);
+  }
+  if (isVendor() && role === 'done') b.push(`<button class="btn sm" data-act="jobPdf">${icon('down')}Job sheet PDF</button>`);
+  return b.length ? `<div class="btn-row team-acts">${b.join('')}</div>` : '';
+}
+function vendorTicketHTML(t) {
+  const h = health(t), n = nextStage(t), st = tstate(t), mv = st === 'open' ? movable(t) : [];
+  const steps = S.stages.map((s, i) => { const e = t.history.find(x => x.stage === s.id); return `<li class="${e ? 'on' : 'todo'}${i === curIdx(t) ? ' cur' : ''}"><span class="pt"></span><div><div class="nm">${esc(s.name)}</div><div class="when">${e ? fmtDate(e.at) : ''}</div></div><div></div></li>`; }).join('');
+  return `<div class="dlg"><div class="dlg-h"><div style="min-width:0"><p class="num">${esc(t.id)}</p><h2>${esc(t.title)}</h2><div class="tk-meta">${chip(t, h)}${prio(t)}</div></div>${closeBtn}</div>
+  <div class="dlg-b">${st === 'open' && n ? `<div class="next-box ${h.kind === 'late' ? 'late' : ''}"><div class="txt"><b>Next: ${esc(n.name)}</b><span>Due ${fmtDate(h.due)}</span></div>${mv.length ? `<button class="btn primary" data-act="move">${n.role === 'quote' ? 'Share my rate' : n.role === 'work' ? 'Mark job done' : 'Update status'}</button>` : '<span class="help">Waiting for the PM</span>'}</div>` : ''}
+    ${teamActions(t)}
+    <section><h3 class="sec">Job</h3><dl class="kv" style="margin:0">${[['Store', t.site], ['Where', t.asset], ['Category', t.category], ['Raised', fmtDate(t.raisedAt)], ['Store contact', [t.by, t.contact].filter(Boolean).join(', ')]].map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v) || '<span style="color:var(--muted)">Not given</span>'}</dd></div>`).join('')}${t.desc ? `<div style="grid-column:1/-1"><dt>Details</dt><dd style="white-space:pre-wrap;font-weight:400">${esc(t.desc)}</dd></div>` : ''}</dl></section>
+    ${(t.rates || []).length || t.quote != null ? `<section><h3 class="sec">My rate</h3>${rateTable(t)}${t.approved != null ? `<p class="help">Approved: <b>${fmtMoney(t.approved)}</b></p>` : ''}</section>` : ''}
+    ${photoSections(t)}
+    <section><h3 class="sec">Steps</h3><ol class="journey">${steps}</ol></section>
+    <section><h3 class="sec">Notes</h3><form class="inline" data-form="note"><input type="text" name="text" placeholder="Add a note for the PM" maxlength="500" aria-label="New note"><button class="btn">Add note</button></form>
+      ${t.log.length ? `<ul class="log" style="margin-top:10px">${t.log.slice().reverse().map(l => `<li><small>${new Date(l.at).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</small>${esc(l.text)}</li>`).join('')}</ul>` : ''}</section></div>
+  <div class="dlg-f"><button class="btn" data-act="close">Close</button></div></div>`;
+}
+const rateTable = t => (t.rates || []).length ? `<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Item</th><th class="r">Qty</th><th class="r">Rate</th><th class="r">Amount</th></tr></thead><tbody>${t.rates.map(r => `<tr><td>${esc(r.item)}</td><td class="r num">${r.qty}</td><td class="r num">${fmtMoney(r.rate)}</td><td class="r num">${fmtMoney(r.qty * r.rate)}</td></tr>`).join('')}<tr><td colspan="3"><b>Total</b></td><td class="r num"><b>${fmtMoney(rateTotal(t))}</b></td></tr></tbody></table></div>` : `<p>Rate: <b>${fmtMoney(t.quote)}</b></p>`;
+
+/* ---------- a vendor's home: their jobs, by what is needed next ---------- */
+function viewVendor() {
+  const mine = S.tickets.filter(t => !t.cancelled), by = r => mine.filter(t => stageBy(cur(t).stage).role === r);
+  const groups = [['Give your rate', by('assigned'), 'New jobs. Visit or call the store and share an approximate rate.'], ['Waiting for approval', by('quote').concat(by('sent')), 'The PM is getting your rate approved.'],
+    ['Approved, do the work', by('approved'), 'Finish the job, then add job photos and the store\'s sign and stamp.'], ['Waiting for PM to close', by('work'), 'The PM checks and closes the job.'], ['Closed', by('done').slice(0, 30), 'Download the job sheet to submit with your bill.']];
+  const row = t => `<a class="item" href="#ticket/${encodeURIComponent(t.id)}"><div><b>${esc(t.title)}</b><span class="sub">${esc(t.id)}, ${esc(t.site)}${t.category ? ', ' + esc(t.category) : ''}</span></div><div class="r">${chip(t, health(t))}<span class="sub">${t.approved != null ? fmtMoney(t.approved) + ' approved' : t.quote != null ? fmtMoney(t.quote) + ' quoted' : ''}</span></div></a>`;
+  return `<div class="vendor-home">${!mine.length ? `<div class="card empty"><h2>No jobs yet</h2><p>Jobs assigned to ${esc(Team.vendorName || 'you')} show here as soon as a PM gives them to you.</p></div>` : ''}
+    ${groups.filter(g => g[1].length).map(([h, l, p]) => `<section class="card"><header><div><h2>${h} <span class="count-b">${l.length}</span></h2><p>${p}</p></div></header><div class="items">${l.map(row).join('')}</div></section>`).join('')}</div>`;
+}
+/* the project head's and PM's short list on the dashboard */
+function approvalsBox() {
+  if (!Fire.on || isVendor()) return '';
+  const role = t => stageBy(cur(t).stage).role, open = S.tickets.filter(t => tstate(t) === 'open');
+  const wait = open.filter(t => role(t) === 'sent'), close = open.filter(t => role(t) === 'work'), fresh = open.filter(t => role(t) === 'raised'), rated = open.filter(t => role(t) === 'quote');
+  const li = (l, what) => l.slice(0, 6).map(t => `<a class="item" href="#ticket/${encodeURIComponent(t.id)}"><div><b>${esc(t.title)}</b><span class="sub">${esc(t.id)}, ${esc(t.site)}${zoneOf(t) ? ', ' + zoneOf(t) : ''}${t.vendor ? ', ' + esc(t.vendor) : ''}</span></div><div class="r"><span class="sub">${what(t)}</span></div></a>`).join('') + (l.length > 6 ? `<p class="help" style="padding:6px 10px">and ${l.length - 6} more</p>` : '');
+  const parts = [[isAll() ? 'Rates waiting for your approval' : 'Rates sent for approval', wait, t => fmtMoney(t.quote)], ['Jobs done, waiting for you to close', close, t => photosOf(t, 'ack').length ? 'sign and stamp added' : 'no sign and stamp yet'], ['New from stores, assign a vendor', fresh, t => fmtDate(t.raisedAt)], ['Rates in from vendors, send for approval', rated, t => fmtMoney(t.quote)]].filter(p => p[1].length);
+  return parts.length ? `<div class="todo-grid">${parts.map(([h, l, w]) => `<section class="card"><header><div><h2>${h} <span class="count-b">${l.length}</span></h2></div></header><div class="items">${li(l, w)}</div></section>`).join('')}</div>` : '';
+}
+
+/* ---------- notifying ---------- */
+function vendorContact(t) {
+  const v = S.vendors.find(v => v.name.toLowerCase() === String(t.vendor || '').toLowerCase()) || {}, u = userBy(vendorLogin(t.vendor)) || {};
+  return { phone: waNum(u.phone || v.phone), email: u.notify || (String(u.email || '').endsWith(LOGIN_DOMAIN) ? '' : u.email || ''), login: !!u.email };
+}
+function notifyVendor(t) {
+  const c = vendorContact(t), link = baseUrl() + '#ticket/' + encodeURIComponent(t.id);
+  const msg = `New job from ${S.org}\n${t.id}: ${t.title}\nStore: ${t.site}${t.asset ? ', ' + t.asset : ''}\n${t.by ? 'Contact: ' + t.by + (t.contact ? ' ' + t.contact : '') + '\n' : ''}Please visit and share your rate in the app:\n${link}`;
+  dialog(`<div class="dlg"><div class="dlg-h"><div><h2>Tell ${esc(t.vendor)}</h2><p>${c.login ? 'The job is already in their app.' : 'This vendor has no login yet; create one in Settings, Logins, so jobs show in their app.'}</p></div>${closeBtn}</div>
+    <div class="dlg-b"><textarea class="msg" readonly rows="7">${esc(msg)}</textarea></div>
+    <div class="dlg-f">${c.phone ? `<a class="btn primary" target="_blank" rel="noopener" href="https://wa.me/${c.phone}?text=${encodeURIComponent(msg)}">WhatsApp</a>` : '<span class="help left">No mobile number saved for this vendor</span>'}${c.email ? `<a class="btn" href="mailto:${esc(c.email)}?subject=${encodeURIComponent(t.id + ': ' + t.title)}&body=${encodeURIComponent(msg)}">Email</a>` : ''}<button class="btn" data-act="copyMsg">Copy</button><button class="btn" data-act="close">Done</button></div></div>`);
+}
+
+/* ---------- PDFs ---------- */
+async function pdfLib() { if (!window.TDPDF) await loadScript('pdf.js'); return window.TDPDF; }
+async function imgData(id) {
+  try {
+    const u = await photoSrc(id, true), blob = await (await fetch(u)).blob(), bmp = await createImageBitmap(blob), k = Math.min(1, 900 / Math.max(bmp.width, bmp.height));
+    const c = document.createElement('canvas'); c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k); c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+    return { data: c.toDataURL('image/jpeg', 0.8), w: c.width, h: c.height };
+  } catch (e) { return null; }
+}
+function pdfHead(doc, title, sub) {
+  doc.setFillColor(16, 33, 58); doc.rect(0, 0, 210, 22, 'F'); doc.setTextColor(255); doc.setFont('helvetica', 'bold'); doc.setFontSize(14); doc.text(S.org, 12, 10);
+  doc.setFont('helvetica', 'normal'); doc.setFontSize(9); doc.text(title, 12, 16); doc.text(sub || '', 198, 16, { align: 'right' });
+  doc.setTextColor(20); return 30;
+}
+const rs = n => n == null ? '' : 'Rs ' + Number(n).toLocaleString('en-IN', { maximumFractionDigits: 2 });
+function pdfKV(doc, P, y, rows) { P.autoTable(doc, { startY: y, theme: 'plain', styles: { fontSize: 9, cellPadding: 1.2 }, columnStyles: { 0: { fontStyle: 'bold', cellWidth: 42 } }, body: rows.filter(r => r[1] != null && r[1] !== '') }); return doc.lastAutoTable.finalY + 4; }
+async function quotePdf(t) {
+  const P = await pdfLib(), doc = new P.jsPDF(), st = storeOf(t) || {};
+  let y = pdfHead(doc, 'Rate approval request', t.id + ', ' + fmtDate(today()));
+  doc.setFontSize(12); doc.setFont('helvetica', 'bold'); doc.text(doc.splitTextToSize(t.title, 186), 12, y); y += 8; doc.setFont('helvetica', 'normal');
+  y = pdfKV(doc, P, y, [['Store', `${t.site}${t.store ? ' (' + t.store + ')' : ''}`], ['Region', zoneOf(t)], ['City', st.city], ['Location', t.asset], ['Category', t.category], ['Raised on', fmtDate(t.raisedAt)], ['Vendor', t.vendor], ['Details', t.desc]]);
+  P.autoTable(doc, { startY: y, head: [['#', 'Item or work', 'Qty', 'Rate', 'Amount']], body: (t.rates || []).length ? t.rates.map((r, i) => [i + 1, r.item, r.qty, rs(r.rate), rs(r.qty * r.rate)]) : [[1, 'As quoted by the vendor', 1, rs(t.quote), rs(t.quote)]],
+    foot: [['', 'Total (approximate, before taxes)', '', '', rs((t.rates || []).length ? rateTotal(t) : t.quote)]], headStyles: { fillColor: [31, 76, 140] }, footStyles: { fillColor: [235, 240, 248], textColor: 20 }, styles: { fontSize: 9 } });
+  y = doc.lastAutoTable.finalY + 14;
+  doc.setFontSize(9); doc.text('Requested by: ' + (Cloud.me ? Cloud.me.name || '' : ''), 12, y); doc.text('Approved by: ______________________', 110, y); y += 10; doc.text('Date: ______________', 110, y);
+  return { doc, name: `${t.id} rate approval.pdf` };
+}
+async function jobPdf(t) {
+  const P = await pdfLib(), doc = new P.jsPDF(), st = storeOf(t) || {}, done = t.history.find(h => stageBy(h.stage).role === 'done');
+  let y = pdfHead(doc, done ? 'Job sheet, closed' : 'Job sheet, waiting for PM closure', t.id);
+  doc.setFontSize(12); doc.setFont('helvetica', 'bold'); doc.text(doc.splitTextToSize(t.title, 186), 12, y); y += 8; doc.setFont('helvetica', 'normal');
+  y = pdfKV(doc, P, y, [['Store', `${t.site}${t.store ? ' (' + t.store + ')' : ''}`], ['Region', zoneOf(t)], ['City', st.city], ['Location', t.asset], ['Category', t.category], ['Vendor', t.vendor], ['Raised by', [t.by, t.contact].filter(Boolean).join(', ')], ['Details', t.desc], ['Closed on', done ? fmtDate(done.at) : 'Not yet']]);
+  if ((t.rates || []).length) { P.autoTable(doc, { startY: y, head: [['Item or work', 'Qty', 'Rate', 'Amount']], body: t.rates.map(r => [r.item, r.qty, rs(r.rate), rs(r.qty * r.rate)]), headStyles: { fillColor: [31, 76, 140] }, styles: { fontSize: 9 } }); y = doc.lastAutoTable.finalY + 4; }
+  y = pdfKV(doc, P, y, [['Rate quoted', rs(t.quote)], ['Rate approved', rs(t.approved)], ['Final amount', rs(t.final)]]);
+  P.autoTable(doc, { startY: y, head: [['Step', 'Date', 'Note']], body: t.history.map(h => [stageBy(h.stage).name, fmtDate(h.at), h.note || '']), headStyles: { fillColor: [31, 76, 140] }, styles: { fontSize: 8.5 } }); y = doc.lastAutoTable.finalY + 6;
+  for (const [kind, label] of [['ack', 'Store sign and stamp'], ['job', 'Job done'], ['', 'Problem']]) {
+    const l = photosOf(t, kind).slice(0, kind === 'ack' ? 2 : 4); if (!l.length) continue;
+    if (y > 240) { doc.addPage(); y = 16; }
+    doc.setFont('helvetica', 'bold'); doc.setFontSize(10); doc.text(label, 12, y); doc.setFont('helvetica', 'normal'); y += 3;
+    let x = 12, rowH = 0;
+    for (const p of l) {
+      const im = await imgData(p.id); if (!im) { doc.setFontSize(8); doc.text('(photo could not be added: open the ticket to see it)', x, y + 5); continue; }
+      const w = 90, h = Math.min(70, w * im.h / im.w), ww = h * im.w / im.h;
+      if (x + ww > 200) { x = 12; y += rowH + 4; rowH = 0; }
+      if (y + h > 285) { doc.addPage(); y = 16; x = 12; rowH = 0; }
+      doc.addImage(im.data, 'JPEG', x, y, ww, h); x += ww + 4; rowH = Math.max(rowH, h);
+    }
+    y += rowH + 8;
+  }
+  if (y > 260) { doc.addPage(); y = 20; }
+  doc.setFontSize(9); doc.text('Vendor signature: ____________________', 12, y + 6); doc.text('PM approval: ' + (done ? (done.by || 'approved in app') + ', ' + fmtDate(done.at) : '____________________'), 110, y + 6);
+  return { doc, name: `${t.id} job sheet.pdf` };
+}
+async function savePdf(make) {
+  try { toast('Making the PDF…'); const { doc, name } = await make(); doc.save(name); } catch (e) { toast('PDF not made: ' + e.message, true); }
+}
+/* send the rate card to the project head: share the PDF on a phone, or download it and open a mail */
+async function sendApproval(t) {
+  const to = S.desk.headEmail || '', { doc, name } = await quotePdf(t), blob = doc.output('blob'), file = new File([blob], name, { type: 'application/pdf' });
+  const link = baseUrl() + '#ticket/' + encodeURIComponent(t.id), total = (t.rates || []).length ? rateTotal(t) : t.quote;
+  const subject = `Rate approval: ${t.id} ${t.site}, ${fmtMoney(total)}`, body = `Dear ${S.desk.headName || 'Sir/Madam'},\n\nPlease approve the rate below.\n\nTicket: ${t.id}\nProblem: ${t.title}\nStore: ${t.site}${zoneOf(t) ? ' (' + zoneOf(t) + ')' : ''}\nVendor: ${t.vendor}\nRate: ${fmtMoney(total)} (approximate, before taxes)\n\nThe rate card is attached. You can also approve it in Ticket Desk:\n${link}\n\nRegards,\n${Cloud.me ? Cloud.me.name || '' : ''}`;
+  const mark = () => { if (stageBy(cur(t).stage).role === 'quote') { const sent = S.stages.find(s => s.role === 'sent'); if (sent) { t.history.push({ stage: sent.id, at: today(), note: 'Rate card sent to ' + (S.desk.headName || to || 'project head'), by: Cloud.me.name || '' }); save(); refresh(); } } };
+  dialog(`<div class="dlg"><div class="dlg-h"><div><h2>Send for approval</h2><p>${esc(t.id)}, ${esc(fmtMoney(total))}${to ? ' to ' + esc(to) : ''}</p></div>${closeBtn}</div>
+    <div class="dlg-b"><p>${navigator.canShare && navigator.canShare({ files: [file] }) ? 'Share opens your mail or WhatsApp with the rate card PDF attached.' : 'Email downloads the PDF and opens a mail with the details. Attach the downloaded PDF before sending.'}</p>${to ? '' : '<p class="help">Tip: save the project head\'s email in Settings, Approvals.</p>'}</div>
+    <div class="dlg-f">${navigator.canShare && navigator.canShare({ files: [file] }) ? `<button class="btn primary" data-act="shareApproval">Share PDF</button>` : ''}<button class="btn${navigator.canShare && navigator.canShare({ files: [file] }) ? '' : ' primary'}" data-act="mailApproval">Email</button><button class="btn" data-act="dlApproval">${icon('down')}Download PDF</button></div></div>`);
+  window.__approval = { t, file, blob, name, to, subject, body, mark };
+}
+
+/* ---------- Excel files, written here without any library ---------- */
+function xlsxBlob(sheets) {
+  const L = window.TDLibs, X = s => String(s ?? '').replace(/[\x00-\x08\x0b\x0c\x0e-\x1f]/g, '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  const col = i => { let s = ''; i++; while (i) { const m = (i - 1) % 26; s = String.fromCharCode(65 + m) + s; i = Math.floor((i - 1) / 26); } return s; };
+  const files = {
+    '[Content_Types].xml': `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>${sheets.map((s, i) => `<Override PartName="/xl/worksheets/sheet${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')}</Types>`,
+    '_rels/.rels': `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`,
+    'xl/workbook.xml': `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>${sheets.map((s, i) => `<sheet name="${X(s.name.slice(0, 31).replace(/[\\/?*[\]:]/g, ' '))}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join('')}</sheets></workbook>`,
+    'xl/_rels/workbook.xml.rels': `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${sheets.map((s, i) => `<Relationship Id="rId${i + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i + 1}.xml"/>`).join('')}<Relationship Id="rId${sheets.length + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`,
+    'xl/styles.xml': `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border/></borders><cellStyleXfs count="1"><xf/></cellStyleXfs><cellXfs count="2"><xf fontId="0"/><xf fontId="1" applyFont="1"/></cellXfs></styleSheet>`
+  };
+  sheets.forEach((s, i) => {
+    const w = (s.rows[0] || []).map((_, c) => Math.min(60, Math.max(8, ...s.rows.slice(0, 200).map(r => String(r[c] ?? '').length + 2))));
+    files[`xl/worksheets/sheet${i + 1}.xml`] = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>${w.map((x, c) => `<col min="${c + 1}" max="${c + 1}" width="${x}" customWidth="1"/>`).join('')}</cols><sheetData>${s.rows.map((r, ri) => `<row r="${ri + 1}">${r.map((v, ci) => { const ref = col(ci) + (ri + 1), st = ri ? '' : ' s="1"'; return typeof v === 'number' && isFinite(v) ? `<c r="${ref}"${st}><v>${v}</v></c>` : v == null || v === '' ? '' : `<c r="${ref}" t="inlineStr"${st}><is><t xml:space="preserve">${X(v)}</t></is></c>`; }).join('')}</row>`).join('')}</sheetData></worksheet>`;
+  });
+  const z = {}; Object.entries(files).forEach(([k, v]) => z[k] = L.strToU8(v));
+  return new Blob([L.zipSync(z)], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+}
+function downloadBlob(blob, name) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }
+
+/* ---------- reports ---------- */
+const rf = { zone: '', from: '', to: '', store: '' };
+function reportTickets() {
+  return S.tickets.filter(t => !t.cancelled && (!rf.zone || zoneOf(t) === rf.zone) && (!rf.from || t.raisedAt >= rf.from) && (!rf.to || t.raisedAt <= rf.to) && (!rf.store || t.store === rf.store || t.site === rf.store));
+}
+const spend = t => t.final ?? t.approved ?? t.quote ?? null;
+const avg1 = l => l.length ? Math.round(sum(l) / l.length * 10) / 10 : null;
+function groupRows(list, keyFn, label) {
+  const g = {}; list.forEach(t => { const k = keyFn(t) || '(not set)'; (g[k] = g[k] || []).push(t); });
+  return Object.entries(g).map(([k, l]) => { const c = l.filter(t => tstate(t) === 'closed'); return [k, l.length, l.filter(t => tstate(t) !== 'closed').length, c.length, avg1(c.map(age)), c.length ? Math.round(c.filter(t => overallLapse(t) <= 0).length / c.length * 100) : null, l.filter(t => health(t).kind === 'late').length, sum(l.map(t => spend(t) || 0))]; })
+    .sort((a, b) => b[7] - a[7] || b[1] - a[1]);
+}
+const GROUP_HEAD = ['Tickets', 'Open', 'Closed', 'Avg days to close', 'Closed in time %', 'Late now', 'Spend'];
+function reportSheets(list) {
+  const tk = [['Ticket', 'Raised', 'Store code', 'Store', 'Region', 'Category', 'Problem', 'Vendor', 'Status', 'Closed on', 'Days taken', 'Days over plan', 'Rate quoted', 'Rate approved', 'Final amount', 'Raised by']]
+    .concat(list.map(t => [t.id, t.raisedAt, t.store || '', t.site, zoneOf(t), t.category, t.title, t.vendor, stageBy(cur(t).stage).name, closedAt(t) || '', age(t), overallLapse(t), t.quote ?? '', t.approved ?? '', t.final ?? '', t.by || '']));
+  const stg = [['Step', 'Times reached', 'Avg days taken', 'Late times']].concat(S.stages.slice(1).map((s, i) => { const l = []; list.forEach(t => steps(t).forEach(x => { if (x.to === s.id) l.push(x); })); return [s.name, l.length, avg1(l.map(x => x.took)), l.filter(x => x.lapse > 0).length]; }));
+  return [{ name: 'Tickets', rows: tk }, { name: 'TAT by region', rows: [['Region'].concat(GROUP_HEAD)].concat(groupRows(list, zoneOf)) }, { name: 'By store', rows: [['Store'].concat(GROUP_HEAD)].concat(groupRows(list, t => t.site)) },
+    { name: 'By category', rows: [['Category'].concat(GROUP_HEAD)].concat(groupRows(list, t => t.category)) }, { name: 'By vendor', rows: [['Vendor'].concat(GROUP_HEAD)].concat(groupRows(list, t => t.vendor)) }, { name: 'TAT by step', rows: stg }];
+}
+function viewReports() {
+  const list = reportTickets(), zones = isPM() ? Team.regions : ZONES, money = n => n == null ? '' : fmtMoney(n);
+  const tbl = (head, rows) => `<div class="tbl-wrap"><table class="tbl"><thead><tr>${head.map((h, i) => `<th${i ? ' class="r"' : ''}>${h}</th>`).join('')}</tr></thead><tbody>${rows.slice(0, 12).map(r => `<tr>${r.map((v, i) => `<td${i ? ' class="r num"' : ''}>${i === 7 ? money(v) : esc(v ?? '')}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+  const visits = S.requests.filter(r => r.visit).sort((a, b) => b.at.localeCompare(a.at)).slice(0, 20);
+  return `<div class="settings wide-set">
+  <section class="card"><header><div><h2>Reports</h2><p>${list.length} tickets${rf.zone ? ' in ' + rf.zone : isPM() ? ' in ' + Team.regions.join(', ') : ', all India'}${rf.from || rf.to ? `, raised ${rf.from ? 'from ' + fmtDate(rf.from) : ''}${rf.to ? ' to ' + fmtDate(rf.to) : ''}` : ''}.</p></div></header><div class="body" style="display:grid;gap:12px">
+    <div class="filters" style="margin:0"><select data-rf="zone" aria-label="Region">${opts(zones, rf.zone, isPM() ? 'All my regions' : 'All India')}</select>
+      <label class="inl">From <input type="date" data-rf="from" value="${esc(rf.from)}"></label><label class="inl">To <input type="date" data-rf="to" value="${esc(rf.to)}"></label>
+      <input type="text" list="dl-rstores" data-rf="store" value="${esc(rf.store)}" placeholder="Any store" aria-label="Store">${dlist('dl-rstores', S.stores.map(s => s.name))}</div>
+    <div class="btn-row"><button class="btn primary" data-act="xlsReport">${icon('down')}Excel: all reports</button><button class="btn" data-act="pdfReport">${icon('down')}Maintenance report PDF</button></div>
+    <p class="help">The Excel file has sheets for tickets, TAT by region, store, category, vendor and step.</p></div></section>
+  <section class="card"><header><div><h2>TAT and spend by region</h2></div></header><div class="body">${tbl(['Region'].concat(GROUP_HEAD), groupRows(list, zoneOf))}</div></section>
+  <section class="card"><header><div><h2>Top stores by spend</h2></div></header><div class="body">${tbl(['Store'].concat(GROUP_HEAD), groupRows(list, t => t.site))}</div></section>
+  <section class="card"><header><div><h2>Spend by category</h2></div></header><div class="body">${tbl(['Category'].concat(GROUP_HEAD), groupRows(list, t => t.category))}</div></section>
+  <section class="card"><header><div><h2>Store visit reports</h2><p>${visits.length ? 'Latest visits. Open one to see its snags.' : 'No visits yet.'}</p></div><div class="tools"><a class="btn" href="#visit">${icon('plus')}New store visit</a></div></header>${visits.length ? `<div class="items">${visits.map(r => `<div class="item"><a href="#request/${encodeURIComponent(r.id)}"><b>${esc(r.site)}</b><span class="sub">${fmtDate(r.at)}, ${esc(r.visit.by || '')}, ${reqItems(r).length} snags</span></a><div class="r"><button class="btn sm" data-act="visitPdf" data-id="${esc(r.id)}">${icon('down')}PDF</button></div></div>`).join('')}</div>` : ''}</section></div>`;
+}
+async function maintenancePdf(list) {
+  const P = await pdfLib(), doc = new P.jsPDF({ orientation: 'landscape' }), money = n => n == null ? '' : rs(n);
+  doc.setFillColor(16, 33, 58); doc.rect(0, 0, 297, 22, 'F'); doc.setTextColor(255); doc.setFont('helvetica', 'bold'); doc.setFontSize(14); doc.text(S.org + ': maintenance report', 12, 10);
+  doc.setFont('helvetica', 'normal'); doc.setFontSize(9); doc.text(`${rf.zone || (isPM() ? Team.regions.join(', ') : 'All India')}${rf.store ? ', ' + rf.store : ''}${rf.from ? ', from ' + fmtDate(rf.from) : ''}${rf.to ? ' to ' + fmtDate(rf.to) : ''}. Made ${fmtDate(today())}.`, 12, 16); doc.setTextColor(20);
+  const g = groupRows(list, zoneOf);
+  P.autoTable(doc, { startY: 28, head: [['Region'].concat(GROUP_HEAD)], body: g.map(r => r.map((v, i) => i === 7 ? money(v) : v ?? '')), headStyles: { fillColor: [31, 76, 140] }, styles: { fontSize: 8.5 } });
+  P.autoTable(doc, { startY: doc.lastAutoTable.finalY + 6, head: [['Ticket', 'Raised', 'Store', 'Region', 'Category', 'Problem', 'Vendor', 'Status', 'Days', 'Amount']], body: list.map(t => [t.id, fmtDate(t.raisedAt), t.site, zoneOf(t), t.category, t.title, t.vendor, stageBy(cur(t).stage).name, age(t), money(spend(t))]), headStyles: { fillColor: [31, 76, 140] }, styles: { fontSize: 7.5 }, columnStyles: { 5: { cellWidth: 70 } } });
+  return { doc, name: `Maintenance report ${today()}.pdf` };
+}
+
+/* ---------- store visit report: walk the store on a phone, note each area, problems become snags ---------- */
+let visitDraft = null;
+function viewVisit() {
+  const mine = S.stores.slice().sort((a, b) => a.name.localeCompare(b.name));
+  if (!visitDraft) visitDraft = { store: '', date: today(), items: S.categories.concat('General upkeep').map(a => ({ area: a, status: '', note: '', files: [] })) };
+  const d = visitDraft;
+  return `<div class="settings visit">
+  <section class="card"><header><div><h2>Store visit report</h2><p>Go through each area. Anything that needs work becomes a snag with its own vendor and status, under one request for the visit.</p></div></header><div class="body" style="display:grid;gap:12px">
+    <form data-form="visit" id="visitForm"><div class="grid2"><label class="f">Store<input type="text" name="store" list="dl-vstores" required value="${esc(d.store)}" placeholder="Type to search" autocomplete="off"></label><label class="f">Visit date<input type="date" name="date" value="${esc(d.date)}" max="${today()}" required></label></div>${dlist('dl-vstores', mine.map(s => s.name))}
+    <div class="vitems">${d.items.map((it, i) => `<div class="vitem" data-i="${i}"><div class="vtop"><b>${esc(it.area)}</b><div class="seg3">${[['ok', 'OK'], ['issue', 'Needs work'], ['na', 'N/A']].map(([v, l]) => `<label class="${it.status === v ? 'on ' + v : ''}"><input type="radio" name="s${i}" value="${v}" ${it.status === v ? 'checked' : ''}>${l}</label>`).join('')}</div></div>
+      <div class="vbody"${it.status === 'issue' ? '' : ' hidden'}><input type="text" name="n${i}" value="${esc(it.note)}" maxlength="140" placeholder="What needs fixing"><label class="btn sm">${icon('camera')}<span data-vcount="${i}">${it.files.length ? it.files.length + ' photos' : 'Photos'}</span><input type="file" accept="image/*" multiple hidden data-vfile="${i}"></label></div></div>`).join('')}</div>
+    <label class="f">Overall remarks<textarea name="remarks" maxlength="1000">${esc(d.remarks || '')}</textarea></label>
+    <div class="btn-row"><button class="btn primary">Save visit report</button><button type="button" class="btn" data-act="visitReset">Start again</button></div></form></div></section></div>`;
+}
+async function saveVisit(f) {
+  const d = visitDraft, st = S.stores.find(s => s.name === f.elements.store.value.trim());
+  if (!st) return toast('Pick a store from the list', true);
+  d.date = f.elements.date.value; d.remarks = clip(f.elements.remarks.value, 1000);
+  const issues = d.items.filter(i => i.status === 'issue');
+  if (!d.items.some(i => i.status)) return toast('Mark at least one area', true);
+  const b = f.querySelector('button.primary'); b.disabled = true; b.textContent = 'Saving…';
+  try {
+    await ensureIds('req', 1); if (issues.length) await ensureIds('tkt', issues.length);
+    const r = addRequest({ title: `Store visit: ${st.name}`, site: st.name, by: Cloud.me ? Cloud.me.name : '', at: d.date, desc: d.remarks });
+    r.store = st.code; r.visit = { date: d.date, by: Cloud.me ? Cloud.me.name || '' : '', items: d.items.map(i => ({ area: i.area, status: i.status, note: clip(i.note, 140) })), remarks: d.remarks };
+    for (const it of issues) {
+      const t = addTicket({ title: clip(it.note, 140) || `${it.area} needs work`, site: st.name, store: st.code, category: S.categories.includes(it.area) ? it.area : '', by: r.visit.by, raisedAt: d.date, req: r.id, ref: 'Store visit ' + fmtDate(d.date) });
+      if (it.files.length) await addPhotosTo(t, it.files, 'Store visit');
+    }
+    visitDraft = null; save(); toast(`Visit saved with ${issues.length} ${issues.length === 1 ? 'snag' : 'snags'}`); location.hash = '#request/' + encodeURIComponent(r.id);
+  } catch (e) { b.disabled = false; b.textContent = 'Save visit report'; toast('Not saved: ' + e.message, true); }
+}
+async function visitPdf(r) {
+  const P = await pdfLib(), doc = new P.jsPDF(), v = r.visit || { items: [] };
+  let y = pdfHead(doc, 'Store visit report', fmtDate(r.at));
+  y = pdfKV(doc, P, y, [['Store', r.site + (r.store ? ' (' + r.store + ')' : '')], ['Region', zoneOfCode(r.store)], ['Visited by', v.by], ['Date', fmtDate(v.date || r.at)], ['Remarks', v.remarks]]);
+  P.autoTable(doc, { startY: y, head: [['Area', 'Status', 'Note']], body: v.items.filter(i => i.status).map(i => [i.area, { ok: 'OK', issue: 'Needs work', na: 'N/A' }[i.status], i.note || '']), headStyles: { fillColor: [31, 76, 140] }, styles: { fontSize: 9 },
+    didParseCell: c => { if (c.section === 'body' && c.column.index === 1 && c.cell.raw === 'Needs work') c.cell.styles.textColor = [180, 40, 30]; } });
+  y = doc.lastAutoTable.finalY + 6;
+  const items = reqItems(r);
+  if (items.length) { P.autoTable(doc, { startY: y, head: [['Snag', 'Ticket', 'Status', 'Vendor']], body: items.map(t => [t.title, t.id, stageBy(cur(t).stage).name, t.vendor || '']), headStyles: { fillColor: [31, 76, 140] }, styles: { fontSize: 9 } }); y = doc.lastAutoTable.finalY + 6; }
+  for (const t of items) for (const p of photosOf(t, '').slice(0, 2)) { const im = await imgData(p.id); if (!im) continue; const w = 80, h = Math.min(60, w * im.h / im.w); if (y + h > 285) { doc.addPage(); y = 16; } doc.setFontSize(8); doc.text(t.title, 12, y); doc.addImage(im.data, 'JPEG', 12, y + 2, h * im.w / im.h, h); y += h + 8; }
+  return { doc, name: `Store visit ${r.site} ${r.at}.pdf` };
+}
+
+/* ---------- stores: add by hand, regions, PMs ---------- */
+function storeAddForm() {
+  if (!Fire.on || !isDesk()) return '';
+  const zones = isPM() ? Team.regions : ZONES;
+  return `<section class="card"><header><div><h2>Add a store</h2><p>Its QR code is ready as soon as it is saved.</p></div></header><div class="body">
+    <form data-form="storeAdd" class="grid3"><label class="f">Store code<input type="text" name="code" required maxlength="40" placeholder="S201"></label><label class="f">Store name<input type="text" name="name" required maxlength="80"></label><label class="f">City<input type="text" name="city" maxlength="60"></label>
+      <label class="f">Region<select name="zone" required>${opts(zones, zones.length === 1 ? zones[0] : '', 'Pick one')}</select></label><label class="f">Store manager<input type="text" name="manager" maxlength="80"></label><label class="f">Phone<input type="tel" name="phone" maxlength="40"></label>
+      <div class="btn-row span3"><button class="btn primary">${icon('plus')}Add store</button></div></form></div></section>`;
+}
+function zoneTools() {
+  if (!Fire.on || !isAll() || !S.stores.length) return '';
+  const missing = S.stores.filter(s => !s.zone).length, can = S.stores.filter(s => !s.zone && zoneGuess(s)).length;
+  const count = z => S.stores.filter(s => s.zone === z).length;
+  return `<div class="banner${missing ? ' warn' : ''}"><b>Regions:</b> ${ZONES.map(z => `${z} ${count(z)}${pmNames(z) ? ' (' + esc(pmNames(z)) + ')' : ', no PM yet'}`).join(' · ')}${missing ? `. <b>${missing} stores have no region.</b> ${can ? `<button class="btn sm" data-act="zoneFill">Fill ${can} from their city</button>` : ''} <button class="btn sm" data-sf-missing="1" data-act="zoneMissing">Show them</button>` : ''}</div>`;
+}
+
 /* ---------- store master: Excel in, one QR code per store out ---------- */
 const STORE_COLS = [
   ['code', 'Store code', /^(store\s*)?(code|id|no\.?|number|#)$|store\s*code|site\s*code|branch\s*code|outlet\s*code|store\s*id/i],
   ['name', 'Store name', /store\s*name|^name$|site\s*name|branch\s*name|outlet\s*name|^store$|^outlet$|^branch$/i],
   ['city', 'City', /city|town/i],
+  ['zone', 'Region (North, East, West, South)', /^zone$|^region\s*\(|n\s*\/\s*e\s*\/\s*w|^direction$/i],
   ['region', 'Region', /region|zone|state|cluster|^area$/i],
   ['email', 'Store login email', /e-?mail|login|upn|mail\s*id|user\s*id/i],
   ['manager', 'Store manager', /manager|incharge|in-charge|contact\s*person|^sm$/i],
   ['phone', 'Phone', /phone|mobile|contact\s*(no|number)|cell/i]
 ];
-const normStore = s => ({ code: clip(s.code, 40), name: clip(s.name, 80), city: clip(s.city, 60), region: clip(s.region, 60), email: clip(String(s.email || '').toLowerCase().replace(/\s+/g, ''), 200), manager: clip(s.manager, 80), phone: clip(s.phone, 40), ...(s.key ? { key: String(s.key).slice(0, 40) } : {}) });
+const normStore = s => ({ code: clip(s.code, 40), name: clip(s.name, 80), city: clip(s.city, 60), region: clip(s.region, 60), email: clip(String(s.email || '').toLowerCase().replace(/\s+/g, ''), 200), manager: clip(s.manager, 80), phone: clip(s.phone, 40), ...(s.key ? { key: String(s.key).slice(0, 40) } : {}), ...(ZONES.includes(s.zone) ? { zone: s.zone } : {}) });
 const storeByCode = c => S.stores.find(s => s.code.toLowerCase() === String(c || '').toLowerCase());
 const storeByName = n => S.stores.find(s => s.name === n);
 const storeOf = t => (t.store && storeByCode(t.store)) || storeByName(t.site) || null;
@@ -4241,7 +4755,7 @@ function storesFromRows(rows) {
   if (hi < 0) return { error: 'No header row with a store code column was found. The first row should have headings such as Store code, Store name, City, Region, Store login email.' };
   const stores = [], issues = [], seen = {};
   rows.slice(hi + 1).forEach((r, i) => {
-    const g = k => map[k] != null ? r[map[k]] || '' : '', s = normStore({ code: g('code'), name: g('name') || g('code'), city: g('city'), region: g('region'), email: g('email'), manager: g('manager'), phone: g('phone') });
+    const g = k => map[k] != null ? r[map[k]] || '' : '', s = normStore({ code: g('code'), name: g('name') || g('code'), city: g('city'), region: g('region'), email: g('email'), manager: g('manager'), phone: g('phone'), zone: zoneGuess({ region: g('zone') || g('region'), city: g('city'), name: g('name') }) });
     const line = hi + i + 2;
     if (!s.code) { if (r.some(Boolean)) issues.push(`Row ${line}: no store code, skipped`); return; }
     if (seen[s.code.toLowerCase()]) { issues.push(`Row ${line}: store code ${s.code} appears again, skipped`); return; }
@@ -4306,27 +4820,29 @@ async function storePng(s) {
 const sf = { q: '', region: '', n: 40 };
 function viewStores() {
   const base = appBase(), webHosted = /^https?:/.test(base), hosted = webHosted || (!Cloud.on && !!formLink({ code: 'X' })), q = sf.q.trim().toLowerCase();
-  const list = S.stores.filter(s => (!sf.region || s.region === sf.region) && (!q || [s.code, s.name, s.city, s.region, s.email, s.manager].some(v => (v || '').toLowerCase().includes(q))));
-  const regions = [...new Set(S.stores.map(s => s.region).filter(Boolean))].sort();
+  const list = storesShown();
+  const regions = Fire.on ? (isPM() ? Team.regions : ZONES) : [...new Set(S.stores.map(s => s.region).filter(Boolean))].sort();
   const openBy = {}; S.tickets.forEach(t => { if (['open', 'hold'].includes(tstate(t))) { const s = storeOf(t); if (s) openBy[s.code] = (openBy[s.code] || 0) + 1; } });
   const relay = Cloud.on ? '' : formSection() + `<details class="card more-card"${S.desk.formUrl ? '' : ' open'}><summary><h2>Other way: the app's own form, sent by WhatsApp or email</h2></summary><p class="help" style="padding:0 18px">Without a Microsoft Form, a scanned QR code opens this app's own form, which sends the request to you by WhatsApp or email; one tap adds it here. It needs the app on a web address.</p><div class="body">
     ${webHosted ? '' : `<div class="banner warn" style="margin-bottom:12px">Phones cannot open a file that lives on this computer. Upload this app to a web host and paste its address below, or set up the shared Microsoft 365 mode.</div>`}
     <div class="grid3"><label class="f">Web address of this app<input type="url" data-desk="url" value="${esc(S.desk.url)}" placeholder="${esc(/^https?:$/.test(location.protocol) ? location.origin + location.pathname : 'https://your-site.pages.dev/')}"></label>
     <label class="f">Helpdesk WhatsApp number <small>with country code</small><input type="tel" data-desk="wa" value="${esc(S.desk.wa)}" placeholder="919812345678"></label>
     <label class="f">Helpdesk email<input type="email" data-desk="email" value="${esc(S.desk.email)}" placeholder="helpdesk@example.com"></label></div></div></details>`;
-  const admin = isAdmin();
-  return `<div class="settings wide-set">${relay}
+  const admin = isAdmin(), canRm = Fire.on ? isDesk() : admin, F = Fire.on;
+  return `<div class="settings wide-set">${relay}${storeAddForm()}
   <section class="card"><header><div><h2>Store list</h2><p>${S.stores.length ? `${S.stores.length} stores. Each one has its own QR code; scanning it opens the problem form for that store.` : 'Upload your store list from Excel to make one QR code per store.'}</p></div></header><div class="body" style="display:grid;gap:12px">
     <div class="btn-row">${admin ? `<button class="btn primary" data-act="storeImport">${icon('up')}Upload store list (Excel)</button>` : ''}<button class="btn" data-act="storeTemplate">${icon('down')}Download Excel template</button>
       ${S.stores.length ? `<button class="btn" data-act="qrPrint" ${hosted ? '' : 'disabled'}>${icon('print')}Print QR labels</button><button class="btn" data-act="qrZip" ${hosted ? '' : 'disabled'}>${icon('down')}Download QR images</button><button class="btn" data-act="storeLinks" ${hosted ? '' : 'disabled'}>${icon('down')}Store links (Excel)</button>` : ''}</div>
     <input type="file" id="storeFile" accept=".xlsx,.csv" hidden>
     ${S.stores.length && !hosted ? `<div class="banner warn">QR codes switch on once you paste your Microsoft Forms pre-filled link in <b>Store problem form</b> at the top of this page. Each QR then opens the form with that store's code filled in.</div>` : ''}
+    ${zoneTools()}
     ${S.stores.length ? `<div class="filters" style="margin:0"><input class="grow" type="search" id="sq" placeholder="Search code, name, city, email" value="${esc(sf.q)}" aria-label="Search stores">
-      <select data-sf="region" aria-label="Region">${opts(regions, sf.region, 'All regions')}</select><span class="help">${list.length} shown${sf.region || q ? '; printing and downloads use these' : ''}</span></div>
-    <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Code</th><th>Store</th><th class="hide-s">City</th><th class="hide-s">Region</th><th class="hide-s">Store login</th><th class="r">Open tickets</th><th></th></tr></thead><tbody>
-      ${list.slice(0, sf.n).map(s => `<tr><td class="num"><b>${esc(s.code)}</b></td><td>${esc(s.name)}<div class="sub">${esc(s.manager)}${s.phone ? ', ' + esc(s.phone) : ''}</div></td><td class="hide-s">${esc(s.city)}</td><td class="hide-s">${esc(s.region)}</td>
-        <td class="hide-s">${s.email ? esc(s.email) : '<span class="chip soon">Missing</span>'}</td><td class="r num">${openBy[s.code] || 0}</td>
-        <td class="r" style="white-space:nowrap"><button class="btn sm" data-act="qrOne" data-code="${esc(s.code)}" ${hosted ? '' : 'disabled'}>QR</button>${admin ? `<button class="btn ghost sm" data-act="rmStore" data-code="${esc(s.code)}" aria-label="Remove ${esc(s.name)}">${icon('trash')}</button>` : ''}</td></tr>`).join('')}</tbody></table></div>
+      <select data-sf="region" aria-label="Region">${opts(regions, sf.region, 'All regions')}</select>${sf.missing ? `<button class="btn sm" data-act="zoneAll">Showing stores without a region. Show all</button>` : ''}<span class="help">${list.length} shown${sf.region || q ? '; printing and downloads use these' : ''}</span></div>
+    <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Code</th><th>Store</th><th class="hide-s">City</th><th>Region</th>${F ? '<th class="hide-s">PM</th>' : '<th class="hide-s">Store login</th>'}<th class="r">Open tickets</th><th></th></tr></thead><tbody>
+      ${list.slice(0, sf.n).map(s => `<tr><td class="num"><b>${esc(s.code)}</b></td><td>${esc(s.name)}<div class="sub">${esc(s.manager)}${s.phone ? ', ' + esc(s.phone) : ''}</div></td><td class="hide-s">${esc(s.city)}</td>
+        <td>${F ? (isAll() ? `<select data-szone="${esc(s.code)}" aria-label="Region of ${esc(s.name)}" class="zsel${s.zone ? '' : ' none'}">${opts(ZONES, s.zone || '', 'Not set')}</select>` : esc(s.zone || '')) : esc(s.region)}</td>
+        ${F ? `<td class="hide-s">${esc(pmNames(s.zone)) || '<span class="chip soon">No PM</span>'}</td>` : `<td class="hide-s">${s.email ? esc(s.email) : '<span class="chip soon">Missing</span>'}</td>`}<td class="r num">${openBy[s.code] || 0}</td>
+        <td class="r" style="white-space:nowrap"><button class="btn sm" data-act="qrOne" data-code="${esc(s.code)}" ${hosted && (!F || s.key) ? '' : 'disabled'}>QR</button>${canRm ? `<button class="btn ghost sm" data-act="rmStore" data-code="${esc(s.code)}" aria-label="Remove ${esc(s.name)}">${icon('trash')}</button>` : ''}</td></tr>`).join('')}</tbody></table></div>
     ${list.length > sf.n ? `<button class="btn" data-act="moreStores">Show ${Math.min(100, list.length - sf.n)} more</button>` : ''}` : ''}
   </div></section>
   ${!Cloud.on && webHosted ? `<section class="card"><header><div><h2>Other labels</h2><p>A label for a location or asset that is not a store, or a general one.</p></div><div class="tools"><button class="btn" data-act="printLabels">${icon('print')}Print these</button></div></header><div class="body">
@@ -4334,7 +4850,7 @@ function viewStores() {
     <div class="btn-row span3"><button class="btn primary">${icon('plus')}Add label</button><a class="btn" href="#raise?o=${encodeURIComponent(S.org)}" target="_blank" rel="noopener">Preview the form</a></div>${dlist('dl-sites', S.sites)}${dlist('dl-cats', S.categories)}</form>
     <div class="qr-grid" id="labels" style="margin-top:14px">${labelHTML({}, false)}${S.labels.map(l => labelHTML(l, true)).join('')}</div></div></section>` : ''}</div>`;
 }
-const storesShown = () => { const q = sf.q.trim().toLowerCase(); return S.stores.filter(s => (!sf.region || s.region === sf.region) && (!q || [s.code, s.name, s.city, s.region, s.email, s.manager].some(v => (v || '').toLowerCase().includes(q)))); };
+const storesShown = () => { const q = sf.q.trim().toLowerCase(); return S.stores.filter(s => (!sf.missing || !s.zone) && (!sf.region || (Fire.on ? s.zone : s.region) === sf.region) && (!q || [s.code, s.name, s.city, s.region, s.zone, s.email, s.manager].some(v => (v || '').toLowerCase().includes(q)))); };
 function storeImportReview(file) {
   file.arrayBuffer().then(buf => {
     let res; try { res = storesFromRows(readSheet(new Uint8Array(buf), file.name)); } catch (e) { return toast('That file could not be read. Save it as .xlsx or .csv and try again.', true); }
@@ -4470,13 +4986,13 @@ async function dropPhoto(id) {
 /* the ticket or request a photo list belongs to, from "t:ID" or "r:ID" */
 const ownerOf = key => { const [k, ...rest] = String(key || '').split(':'), id = rest.join(':'); return k === 't' ? S.tickets.find(t => t.id === id) : k === 'r' ? reqBy(id) : null; };
 const ownerKey = o => (S.requests.includes(o) ? 'r:' : 't:') + o.id;
-async function addPhotosTo(owner, files, meta) {
+async function addPhotosTo(owner, files, meta, kind) {
   const list = [...files].filter(f => /^image\//.test(f.type) || /\.(jpe?g|png|gif|webp|bmp|heic)$/i.test(f.name || ''));
   if (!list.length) return 0;
   owner.photos = owner.photos || [];
   let n = 0;
   for (const f of list) {
-    try { owner.photos.push(await addPhoto(owner, f, Object.assign({ src: meta || (f.name ? 'Added from files' : 'Camera') }))); n++; }
+    try { owner.photos.push(await addPhoto(owner, f, Object.assign({ src: meta || (f.name ? 'Added from files' : 'Camera') }, kind ? { kind } : {}))); n++; }
     catch (e) { toast(`“${f.name || 'Photo'}” could not be read as a picture${/heic/i.test(f.name || '') ? '. Set the phone camera to “Most compatible” (JPEG)' : ''}.`, true); }
   }
   return n;
@@ -4487,11 +5003,11 @@ function removePhoto(owner, id) {
   dropPhoto(id);
 }
 /* add pictures someone picked, took or dropped, with progress, then save and redraw */
-async function photosIn(owner, files, src) {
+async function photosIn(owner, files, src, kind) {
   const n = files.length; if (n > 1) toast(`Saving ${n} photos…`);
-  let ok = 0; try { ok = await addPhotosTo(owner, files, src); } catch (e) { toast('Photos could not be saved: ' + e.message, true); }
+  let ok = 0; try { ok = await addPhotosTo(owner, files, src, kind); } catch (e) { toast('Photos could not be saved: ' + e.message, true); }
   if (!ok) return;
-  if (owner.log) addLog(owner, `${ok} ${ok === 1 ? 'photo' : 'photos'} added`);
+  if (owner.log) addLog(owner, `${ok} ${kind === 'ack' ? 'sign and stamp' : kind === 'job' ? 'job' : ''} ${ok === 1 ? 'photo' : 'photos'} added${Cloud.me && Cloud.me.name ? ' by ' + Cloud.me.name : ''}`.replace('  ', ' '));
   save(); refresh(); toast(`${ok} ${ok === 1 ? 'photo' : 'photos'} added`);
 }
 /* pictures read from a PowerPoint: onto the snag they sat beside, or onto the request when that was not clear */
@@ -4508,7 +5024,7 @@ async function savePptPics(made, r, loose) {
 }
 /* the photo strip with camera and file buttons, used on tickets, requests and new snags */
 const isTouch = () => matchMedia('(pointer: coarse)').matches;
-const photoButtons = (key, small) => `${isTouch() ? `<label class="btn${small ? ' sm' : ''}">${icon('camera')}Take photo<input type="file" accept="image/*" capture="environment" hidden data-photo-for="${esc(key)}"></label>` : ''}<label class="btn${small ? ' sm' : ''}">${icon('image')}${isTouch() ? 'From gallery' : 'Add photos'}<input type="file" accept="image/*" multiple hidden data-photo-for="${esc(key)}"></label>`;
+const photoButtons = (key, small, kind, label) => { const k = kind ? ` data-kind="${esc(kind)}"` : ''; return `${isTouch() ? `<label class="btn${small ? ' sm' : ''}">${icon('camera')}${label ? esc(label) : 'Take photo'}<input type="file" accept="image/*" capture="environment" hidden data-photo-for="${esc(key)}"${k}></label>` : ''}<label class="btn${small ? ' sm' : ''}">${icon('image')}${isTouch() ? 'Gallery' : label ? esc(label) : 'Add photos'}<input type="file" accept="image/*" multiple hidden data-photo-for="${esc(key)}"${k}></label>`; };
 const thumbs = (key, list, opts = {}) => (list || []).length ? `<div class="pics${opts.small ? ' small' : ''}">${list.slice(0, opts.max || 99).map(p => `<button type="button" class="pic" data-act="photoOpen" data-owner="${esc(key)}" data-id="${esc(p.id)}" aria-label="Open photo${p.src ? ' from ' + esc(p.src) : ''}${p.by ? ' by ' + esc(p.by) : ''}"><img data-photo="${esc(p.id)}" alt=""></button>`).join('')}${opts.max && list.length > opts.max ? `<span class="more">+${list.length - opts.max}</span>` : ''}</div>` : '';
 function hydratePhotos() {
   $$('img[data-photo]:not([src])').forEach(img => {
@@ -5024,7 +5540,7 @@ function paintStore() {
   const el = $('#store'); if (!el) return;
   if (Cloud.on) {
     const n = pendingCount(), at = Cloud.lastSync ? new Date(Cloud.lastSync).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }) : '';
-    el.innerHTML = Cloud.me ? `<b>${esc(Cloud.me.name || Cloud.me.email)}</b>${Cloud.role === 'admin' ? 'Admin' : Cloud.role === 'desk' ? 'Desk team' : ''}<br>${Cloud.offline ? `<span class="bad">Offline</span>${n ? `, ${n} ${n === 1 ? 'change' : 'changes'} waiting` : ''}` : Cloud.err ? `<span class="bad">Not saved: ${esc(Cloud.err)}</span>` : Fire.on && navigator.onLine === false ? `<span class="bad">Offline</span>, changes are kept and sent when back online` : Cloud.busy || n || Fire.inflight ? `Saving to ${svcName()}…` : `${Fire.on ? 'Live with' : 'Synced with'} ${svcName()}${at ? ', ' + at : ''}`}<br><button data-act="signout">Sign out</button>` : Fire.on ? 'Shared mode: Firebase' : 'Shared mode: Microsoft 365';
+    el.innerHTML = Cloud.me ? `<b>${esc(Cloud.me.name || Cloud.me.email)}</b>${Fire.on ? esc(ROLE_NAMES[Cloud.role] || '') + (isPM() && Team.regions.length ? ', ' + esc(Team.regions.join(', ')) : '') : Cloud.role === 'admin' ? 'Admin' : Cloud.role === 'desk' ? 'Desk team' : ''}<br>${Cloud.offline ? `<span class="bad">Offline</span>${n ? `, ${n} ${n === 1 ? 'change' : 'changes'} waiting` : ''}` : Cloud.err ? `<span class="bad">Not saved: ${esc(Cloud.err)}</span>` : Fire.on && navigator.onLine === false ? `<span class="bad">Offline</span>, changes are kept and sent when back online` : Cloud.busy || n || Fire.inflight ? `Saving to ${svcName()}…` : `${Fire.on ? 'Live with' : 'Synced with'} ${svcName()}${at ? ', ' + at : ''}`}<br><button data-act="signout">Sign out</button>` : Fire.on ? 'Shared mode: Firebase' : 'Shared mode: Microsoft 365';
     return;
   }
   if (Sync.on) {
@@ -5062,7 +5578,7 @@ function exportCSV() {
 
 /* ---------- routing ---------- */
 let route = { name: 'dashboard' }, lastView = '#dashboard', currentView = '', drawer = null, autoShown = false;
-const TITLES = { dashboard: 'Dashboard', tickets: 'Tickets', qr: 'Stores and QR codes', settings: 'Settings' };
+const TITLES = { dashboard: 'Dashboard', tickets: 'Tickets', qr: 'Stores and QR codes', visit: 'Store visit', reports: 'Reports', settings: 'Settings' };
 const ownerName = e => { if (!e) return ''; const u = (S.users || []).find(u => (u.email || u.code || '').toLowerCase() === String(e).toLowerCase()); return u ? u.name || u.email || u.code : e; };
 function parseHash() {
   const h = location.hash.slice(1);
@@ -5099,9 +5615,11 @@ function go() {
 }
 function renderView(name) {
   currentView = name;
-  $('#title').textContent = TITLES[name];
+  if (isVendor() && !['dashboard', 'settings'].includes(name)) name = 'dashboard';
+  currentView = name;
+  $('#title').textContent = isVendor() && name === 'dashboard' ? 'My jobs' : TITLES[name];
   $$('.rail nav a').forEach(a => a.getAttribute('href') === '#' + name ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
-  $('#view').innerHTML = ({ dashboard: viewDashboard, tickets: viewTickets, qr: viewStores, settings: viewSettings })[name]();
+  $('#view').innerHTML = ({ dashboard: isVendor() ? viewVendor : viewDashboard, tickets: viewTickets, qr: viewStores, visit: viewVisit, reports: viewReports, settings: viewSettings })[name]();
   if (name === 'dashboard') drawLines();
   paintChrome();
 }
@@ -5139,7 +5657,10 @@ const avg = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : null;
 const sum = a => a.reduce((x, y) => x + y, 0);
 const one = n => n == null ? 'n/a' : (Math.round(n * 10) / 10).toString();
 function viewDashboard() {
-  if (!S.tickets.length) return emptyState();
+  if (!S.tickets.length) return (isPM() ? `<div class="banner" style="margin-bottom:14px">Showing ${esc(Team.regions.join(', '))} only.</div>` : '') + emptyState();
+  return approvalsBox() + viewDashboard0();
+}
+function viewDashboard0() {
   const all = dashSet(), open = all.filter(t => ['open', 'hold'].includes(tstate(t))), closed = all.filter(isClosed);
   const hs = open.map(t => ({ t, h: health(t) })), lateL = hs.filter(x => x.h.kind === 'late').sort((a, b) => b.h.over - a.h.over), soon = hs.filter(x => x.h.kind === 'soon');
   const filters = `<div class="filters">
@@ -5356,6 +5877,7 @@ function costSummary(t) {
   return a.join('') || '<span>Enter amounts as they come in. Savings and overruns are worked out here.</span>';
 }
 function ticketHTML(t) {
+  if (isVendor()) return vendorTicketHTML(t);
   const h = health(t), n = nextStage(t), st = tstate(t), ci = curIdx(t), sp = steps(t);
   let box = '';
   if (st === 'open') box = `<div class="next-box ${h.kind === 'late' ? 'late' : ''}"><div class="txt"><b>Next: ${esc(n.name)}</b>
@@ -5382,22 +5904,22 @@ function ticketHTML(t) {
   const ol = overallLapse(t), lost = sum(sp.map(x => Math.max(0, x.lapse)));
   const kv = [['Store', t.site + (t.store ? ' (' + t.store + ')' : '')], ['Location or asset', t.asset], ['Category', t.category], ['Vendor', t.vendor], ['Raised by', t.by], ['Contact', t.contact], ['PO number', t.poNo], ['Came from', t.ref]].map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v) || '<span style="color:var(--muted)">Not set</span>'}</dd></div>`).join('');
   return `<div class="dlg"><div class="dlg-h"><div style="min-width:0"><p class="num">${t.req && reqBy(t.req) ? `<a href="#request/${encodeURIComponent(t.req)}">${esc(t.req)}, ${esc(clip(reqBy(t.req).title, 60))}</a> / ` : ''}${esc(t.id)}</p><h2>${esc(t.title)}</h2><div class="tk-meta">${chip(t, h)}${prio(t)}</div></div>${closeBtn}</div>
-  <div class="dlg-b">${box}
+  <div class="dlg-b">${box}${teamActions(t)}
     <section><h3 class="sec">Journey</h3><ol class="journey">${journey}</ol>
       <div class="sumline"><span>Age: <b>${days(age(t))}</b></span><span>Target close: <b>${fmtDate(targetClose(t))}</b></span>${st === 'open' || st === 'hold' ? `<span>Against plan: <b class="${ol > 0 ? 'late' : ''}">${ol > 0 ? days(ol) + ' behind' : 'on plan'}</b></span>` : ''}<span>Days lost to late steps: <b class="${lost ? 'late' : ''}">${lost}</b></span></div></section>
     <section><h3 class="sec">Costs</h3><div class="grid3" data-costs>
       ${moneyField('estimate', 'Estimate', t.estimate)}${moneyField('quote', 'Quote', t.quote)}${moneyField('approved', 'Approved', t.approved)}
       <label class="f">PO number<input type="text" name="poNo" value="${esc(t.poNo)}" maxlength="40"></label>${moneyField('po', 'PO value', t.po)}${moneyField('final', 'Final cost', t.final)}</div>
-      <div class="sumline" id="costSum" style="margin-top:10px">${costSummary(t)}</div></section>
+      <div class="sumline" id="costSum" style="margin-top:10px">${costSummary(t)}</div>${(t.rates || []).length ? `<h4 style="margin:12px 0 6px">Vendor's rate card</h4>${rateTable(t)}` : ''}</section>
     ${(S.users || []).length ? `<section><label class="f" style="max-width:320px">Assigned to<select data-owner="${esc(t.id)}"><option value="">Nobody yet</option>${S.users.map(u => { const v = u.email || u.code; return `<option value="${esc(v)}"${v === t.owner ? ' selected' : ''}>${esc(u.name || v)}</option>`; }).join('')}${t.owner && !S.users.some(u => (u.email || u.code) === t.owner) ? `<option selected value="${esc(t.owner)}">${esc(t.owner)}</option>` : ''}</select></label></section>` : ''}
-    <section><h3 class="sec">Photos<span class="tools">${photoButtons('t:' + t.id, true)}</span></h3>${(t.photos || []).length ? thumbs('t:' + t.id, t.photos) : `<p class="help">No photos yet. Take one with the camera, pick from the gallery or computer, or drop pictures here.</p>`}</section>
+    ${Fire.on ? photoSections(t) : `<section><h3 class="sec">Photos<span class="tools">${photoButtons('t:' + t.id, true)}</span></h3>${(t.photos || []).length ? thumbs('t:' + t.id, t.photos) : `<p class="help">No photos yet. Take one with the camera, pick from the gallery or computer, or drop pictures here.</p>`}</section>`}
     ${t.req && reqBy(t.req) ? `<section><h3 class="sec">Other snags in ${esc(t.req)}<span class="tools"><a class="btn sm" href="#request/${encodeURIComponent(t.req)}">Open the request</a></span></h3><div class="items">${reqItems(reqBy(t.req)).filter(x => x !== t).map(snagRow).join('') || '<p class="help">This is the only snag.</p>'}</div></section>`
       : `<section><h3 class="sec">Snags</h3><p class="help" style="margin-bottom:8px">One problem in this ticket. If the store reported more, turn it into a request with several snags, each with its own vendor and status.</p><button class="btn sm" data-act="toSnags">${icon('plus')}Add another snag</button></section>`}
     <section><h3 class="sec">Details<span class="tools"><button class="btn sm" data-act="edit">Edit details</button></span></h3><dl class="kv" style="margin:0">${kv}${t.desc ? `<div style="grid-column:1/-1"><dt>Description</dt><dd style="white-space:pre-wrap;font-weight:400">${esc(t.desc)}</dd></div>` : ''}</dl></section>
     <section><h3 class="sec">Notes</h3><form class="inline" data-form="note"><input type="text" name="text" placeholder="Add a note, such as a call with the vendor" maxlength="500" aria-label="New note"><button class="btn">Add note</button></form>
       ${t.log.length ? `<ul class="log" style="margin-top:10px">${t.log.slice().reverse().map(l => `<li><small>${new Date(l.at).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</small>${esc(l.text)}</li>`).join('')}</ul>` : ''}</section>
   </div>
-  <div class="dlg-f"><span class="left btn-row">${st === 'open' ? `<button class="btn sm" data-act="hold">Put on hold</button>` : ''}${st === 'open' || st === 'hold' ? `<button class="btn sm" data-act="cancel">Cancel ticket</button>` : ''}<button class="btn sm danger" data-act="del">Delete</button></span><button class="btn" data-act="close">Close</button></div></div>`;
+  <div class="dlg-f"><span class="left btn-row">${st === 'open' ? `<button class="btn sm" data-act="hold">Put on hold</button>` : ''}${st === 'open' || st === 'hold' ? `<button class="btn sm" data-act="cancel">Cancel ticket</button>` : ''}${isDesk() ? `<button class="btn sm danger" data-act="del">Delete</button>` : ''}</span><button class="btn" data-act="close">Close</button></div></div>`;
 }
 const curT = () => drawer && drawer.dataset.kind !== 'req' && S.tickets.find(t => t.id === drawer.dataset.id);
 const addLog = (t, text) => t.log.push({ at: Date.now(), text });
@@ -5412,12 +5934,13 @@ function ticketForm(t, pre) {
     <label class="f">Raised by<input type="text" name="by" value="${esc(d.by)}" maxlength="80"></label><label class="f">Contact number<input type="tel" name="contact" value="${esc(d.contact)}" maxlength="80"></label>
     <label class="f span2">Vendor <small>leave empty until one is assigned</small><input type="text" name="vendor" list="dl-vendors" value="${esc(d.vendor)}" maxlength="80"></label></div>
     <label class="f">Description<textarea name="desc" maxlength="2000">${esc(d.desc)}</textarea></label>
-    ${dlist('dl-sites', S.sites)}${dlist('dl-cats', S.categories)}${dlist('dl-vendors', S.vendors)}</div>
+    ${dlist('dl-sites', Fire.on ? S.stores.map(s => s.name) : S.sites)}${dlist('dl-cats', S.categories)}${dlist('dl-vendors', S.vendors)}</div>
   <div class="dlg-f"><button type="button" class="btn" data-act="close">Cancel</button><button class="btn primary">${isNew ? 'Raise ticket' : 'Save changes'}</button></div></form>`, 'wide');
   dl.addEventListener('close', () => { if (parseHash().name === 'add') location.hash = lastView; });
 }
 function moveForm(t) {
-  const ci = curIdx(t), after = S.stages.slice(ci + 1), T = today();
+  const ci = curIdx(t), after = movable(t), T = today();
+  if (!after.length) return toast('The next step is for someone else', true);
   dialog(`<form data-form="move"><div class="dlg-h"><div><h2>Update status</h2><p>${esc(t.id)}, currently ${esc(stageBy(cur(t).stage).name)} since ${fmtDate(cur(t).at)}</p></div>${closeBtn}</div>
   <div class="dlg-b"><div class="grid2"><label class="f">New status<select name="stage">${opts(after, after[0].id)}</select></label>
     <label class="f">Date it happened<input type="date" name="at" required min="${cur(t).at}" max="${T}" value="${T}"></label></div>
@@ -5429,13 +5952,16 @@ function moveForm(t) {
 }
 function paintMove(keepDue) {
   const f = $('form[data-form=move]'), t = curT(); if (!f || !t) return;
-  const st = stageBy(f.stage.value), i = stageIdx(st.id), nx = S.stages[i + 1], ex = $('#moveExtra', f);
-  ex.innerHTML = st.role === 'assigned' ? `<label class="f span2">Vendor<input type="text" name="vendor" list="dl-vendors" value="${esc(t.vendor)}" maxlength="80"></label>`
+  const st = stageBy(f.stage.value), i = stageIdx(st.id), nx = S.stages[i + 1], ex = $('#moveExtra', f), block = moveBlock(t, st);
+  ex.innerHTML = block ? `<div class="banner warn span2">${esc(block)}</div>` : st.role === 'assigned' ? `<label class="f span2">Vendor<input type="text" name="vendor" list="dl-vendors" value="${esc(t.vendor)}" maxlength="80"${Fire.on ? ' required' : ''}></label>${Fire.on ? `<p class="help span2">${vendorLogin(t.vendor) ? 'The job will show in this vendor\'s app.' : 'Pick a vendor with a login so the job shows in their app.'}</p>` : ''}`
+    : st.role === 'quote' && Fire.on ? rateEditor(t)
+    : st.role === 'sent' ? `<p class="help span2">After saving, send the rate card to ${esc(S.desk.headName || S.desk.headEmail || 'the project head')} from the ticket.</p>`
+    : st.role === 'work' ? moneyField('final', 'Final bill amount, before tax', t.final ?? t.approved, 'what you will bill')
     : st.role === 'quote' ? moneyField('quote', 'Quote amount', t.quote)
-      : st.role === 'approved' ? moneyField('approved', 'Approved amount', t.approved ?? t.quote, t.quote != null ? 'quote was ' + fmtMoney(t.quote) : '')
+      : st.role === 'approved' ? moneyField('approved', 'Approved amount', t.approved ?? t.quote, t.quote != null ? 'quote was ' + fmtMoney(t.quote) : '') + (Fire.on && !isAll() ? `<label class="f">Approved by<input type="text" name="approver" value="${esc(S.desk.headName || '')}" maxlength="80" placeholder="Project head"></label>` : '')
         : st.role === 'po' ? `<label class="f">PO number<input type="text" name="poNo" value="${esc(t.poNo)}" maxlength="40"></label>` + moneyField('po', 'PO value', t.po ?? t.approved)
           : st.role === 'done' ? moneyField('final', 'Final cost', t.final ?? t.po ?? t.approved, 'as billed') : '';
-  ex.hidden = !ex.innerHTML;
+  ex.hidden = !ex.innerHTML; const sb = f.querySelector('.dlg-f .primary'); if (sb) sb.disabled = !!block;
   const box = $('#moveDue', f); box.hidden = !nx;
   if (nx) { const auto = addDays(validDate(f.at.value) ? f.at.value : today(), targetDays(t, nx)); if (!keepDue || !f.due.dataset.touched) f.due.value = auto; f.due.min = f.at.value; f.due.dataset.auto = auto; $('small', box).textContent = `For “${nx.name}”. ${days(targetDays(t, nx))} allowed; change it if a different date was agreed.`; }
 }
@@ -5512,10 +6038,11 @@ function receive(payload) {
 /* ---------- settings ---------- */
 let installEvt = null;
 function viewSettings() {
+  if (Fire.on && !isAll()) return `<div class="settings">${accountSection()}</div>`;
   const used = id => S.tickets.some(t => t.history.some(h => h.stage === id)), n = S.stages.length;
-  const roleText = { raised: 'Starts the clock', assigned: 'Asks for the vendor', quote: 'Asks for the quote amount', approved: 'Asks for the approved amount', po: 'Asks for PO number and value', done: 'Asks for the final cost' };
+  const roleText = { sent: 'Rate card goes to the project head', work: 'Vendor, needs job photos and store sign and stamp', raised: 'Starts the clock', assigned: 'Asks for the vendor', quote: 'Asks for the quote amount', approved: 'Asks for the approved amount', po: 'Asks for PO number and value', done: 'Asks for the final cost' };
   const hasSample = S.tickets.some(t => t.sample), lock = isAdmin() ? '' : 'disabled';
-  return `<div class="settings">${syncSection()}${shareSection()}${Cloud.on ? teamSection() : syncTeamSection()}
+  return `<div class="settings">${Fire.on ? accountSection() + usersSection() : syncSection() + shareSection() + (Cloud.on ? teamSection() : syncTeamSection())}
   ${lock ? `<div class="banner">Only an admin can change these settings. Your admin is ${esc((S.users.find(u => u.role === 'admin') || {}).name || 'not set')}.</div>` : ''}
   <fieldset class="fs" ${lock}>
   <section class="card"><header><div><h2>Your desk</h2></div></header><div class="body grid2">
@@ -5767,6 +6294,26 @@ const reasonForm = (kind, title, hint, btn) => dialog(`<form data-form="${kind}"
   <div class="dlg-f"><button type="button" class="btn" data-act="close">Back</button><button class="btn primary">${btn}</button></div></form>`);
 const resetTf = () => Object.assign(tf, { q: '', status: 'all', stage: '', site: '', cat: '', vendor: '' });
 const ACT = {
+  notifyVendor: () => notifyVendor(curT()),
+  quotePdf: () => savePdf(() => quotePdf(curT())),
+  jobPdf: () => savePdf(() => jobPdf(curT())),
+  sendApproval: () => sendApproval(curT()).catch(e => toast('PDF not made: ' + e.message, true)),
+  shareApproval: async el => { const a = window.__approval; if (!a) return; try { await navigator.share({ files: [a.file], title: a.subject, text: a.body }); a.mark(); ACT.close(el); } catch (e) { if (e.name !== 'AbortError') toast('Could not share: ' + e.message, true); } },
+  mailApproval: el => { const a = window.__approval; if (!a) return; downloadBlob(a.blob, a.name); location.href = `mailto:${encodeURIComponent(a.to)}?subject=${encodeURIComponent(a.subject)}&body=${encodeURIComponent(a.body)}`; a.mark(); ACT.close(el); toast('Attach the downloaded PDF to the mail'); },
+  dlApproval: () => { const a = window.__approval; if (a) downloadBlob(a.blob, a.name); },
+  approveRate: () => { const t = curT(), ap = S.stages.find(s => s.role === 'approved'); if (!t || !ap || !confirm(`Approve ${fmtMoney(t.quote)} for ${t.id}?`)) return; t.history.push({ stage: ap.id, at: today(), note: 'Approved in the app by ' + (Cloud.me.name || ''), by: Cloud.me.name || '' }); t.approved = t.quote; save(); refresh(); toast(t.id + ' approved'); },
+  copyMsg: el => { const m = el.closest('dialog').querySelector('textarea.msg'); copyText(m.value); },
+  rateRow: el => { const box = el.closest('.rates'), n = box.querySelectorAll('.rate-r').length; el.insertAdjacentHTML('beforebegin', `<div class="rate-r"><input type="text" name="ri${n}" maxlength="120" aria-label="Item ${n + 1}"><input type="number" name="rq${n}" min="0" step="any" aria-label="Quantity ${n + 1}"><input type="number" name="rr${n}" min="0" step="any" aria-label="Rate ${n + 1}"></div>`); },
+  userToggle: el => { const u = userBy(el.dataset.email); if (u) setUser(u.email, { active: u.active === false }); },
+  userRm: el => rmUser(el.dataset.email),
+  notifyOn: () => { try { Notification.requestPermission().then(p => { toast(p === 'granted' ? 'Pop-ups switched on' : 'Pop-ups not allowed by the browser'); refresh(); }); } catch (e) { } },
+  xlsReport: () => { const l = reportTickets(); downloadBlob(xlsxBlob(reportSheets(l)), `Ticket Desk report ${rf.zone || (isPM() ? Team.regions.join('-') : 'All India')} ${today()}.xlsx`); },
+  pdfReport: () => savePdf(() => maintenancePdf(reportTickets())),
+  visitPdf: el => { const r = reqBy(el.dataset.id); if (r) savePdf(() => visitPdf(r)); },
+  visitReset: () => { if (confirm('Clear this visit report and start again?')) { visitDraft = null; refresh(); } },
+  zoneFill: () => { let n = 0; S.stores.forEach(s => { if (!s.zone) { const z = zoneGuess(s); if (z) { s.zone = z; n++; } } }); save(); refresh(); toast(`${n} stores got a region from their city`); },
+  zoneAll: () => { sf.missing = false; refresh(); },
+  zoneMissing: () => { sf.q = ''; sf.region = ''; sf.missing = true; refresh(); },
   close: el => { const d = el.closest('dialog'); if (d) d.close(); },
   new: () => ticketForm(),
   sample: () => { loadSample(); refresh(); toast('Sample tickets loaded'); setTimeout(() => showEsc(true), 300); },
@@ -5878,10 +6425,23 @@ document.addEventListener('click', e => {
 
 /* ---------- forms ---------- */
 const FORM = {
+  fireLogin: f => fireLogin(f),
+  login: f => createLogin(f),
+  password: f => changePassword(f),
+  visit: f => saveVisit(f),
+  storeAdd: f => {
+    const e = f.elements, code = clip(e.code.value, 40).trim(), zone = e.zone.value;
+    if (!code || !e.name.value.trim()) return toast('Type the store code and name', true);
+    if (!ZONES.includes(zone)) return toast('Pick the region', true);
+    if (storeByCode(code)) return toast('That store code is already in the list', true);
+    const st = normStore({ code, name: e.name.value, city: e.city.value, region: '', email: '', manager: e.manager.value, phone: e.phone.value }); st.zone = zone; if (Fire.on) st.key = newKey();
+    S.stores.push(st); remember('sites', st.name); save(); f.reset(); refresh(); toast(`${st.name} added. Its QR code is ready.`);
+  },
   ticket: async f => {
     const d = Object.fromEntries(new FormData(f)), id = f.dataset.id;
     if (!d.title.trim()) return toast('Say what needs fixing', true);
     if (!validDate(d.raisedAt) || d.raisedAt > today()) return toast('Raised on must be today or earlier', true);
+    if (Fire.on && !id && !storeByName(String(d.site).trim())) return toast(isPM() ? 'Pick one of your stores from the list' : 'Pick a store from the list, or add it on the Stores page first', true);
     if (!id) { await ensureIds('tkt', 1); d.src = f.dataset.src; d.req = f.dataset.req; const t = addTicket(d); f.closest('dialog').close(); toast(t.id + (t.req ? ' added to ' + t.req : ' raised')); if (currentView !== 'tickets') lastView = '#tickets'; location.hash = t.req ? '#request/' + encodeURIComponent(t.req) : '#ticket/' + encodeURIComponent(t.id); refresh(); return; }
     const t = S.tickets.find(t => t.id === id), lim = t.history[1] ? t.history[1].at : today();
     if (d.raisedAt > lim) return toast('Raised on cannot be after the next step, ' + fmtDate(lim), true);
@@ -5892,13 +6452,20 @@ const FORM = {
   move: f => {
     const t = curT(), e = f.elements, st = stageBy(e.stage.value), at = e.at.value;
     if (!validDate(at) || at < cur(t).at || at > today()) return toast(`Pick a date from ${fmtDate(cur(t).at)} to today`, true);
-    t.history.push({ stage: st.id, at, note: clip(e.note.value, 500) });
+    if (!canMoveTo(st) || moveBlock(t, st)) return toast(moveBlock(t, st) || 'That step is for someone else', true);
+    let rates = null; if (st.role === 'quote' && Fire.on) { rates = readRates(f); if (!rates.length || !rateTotal({ rates })) return toast('Add at least one line with a rate', true); }
+    if (Fire.on && st.role === 'assigned' && e.vendor && !e.vendor.value.trim()) return toast('Pick the vendor', true);
+    const who = Cloud.me ? Cloud.me.name || loginId(Cloud.me.email) : '', note = clip(e.note.value, 500) || (e.approver && e.approver.value.trim() ? 'Approved by ' + clip(e.approver.value, 80) + ' (by mail)' : '');
+    t.history.push(Object.assign({ stage: st.id, at, note }, who ? { by: who } : {}));
+    if (rates) { t.rates = rates; t.quote = rateTotal(t); }
     if (e.vendor) { t.vendor = clip(e.vendor.value, 80); remember('vendors', t.vendor); }
     ['quote', 'approved', 'po', 'final'].forEach(k => { if (e[k]) t[k] = num(e[k].value); });
     if (e.poNo) t.poNo = clip(e.poNo.value, 40);
     const nx = S.stages[stageIdx(st.id) + 1];
     if (nx && validDate(e.due.value) && e.due.value !== e.due.dataset.auto) t.dueOverride = { stage: nx.id, date: e.due.value }; else delete t.dueOverride;
     save(); f.closest('dialog').close(); refresh(); toast(`${t.id} is now ${st.name}`);
+    if (Fire.on && st.role === 'assigned' && t.vendor) setTimeout(() => notifyVendor(t), 150);
+    if (Fire.on && st.role === 'quote' && isDesk()) setTimeout(() => sendApproval(t), 150);
   },
   note: f => { const t = curT(), v = clip(f.elements.text.value, 500); if (!v) return; addLog(t, v); save(); refresh(); },
   due: f => { const t = curT(), n = nextStage(t), d = f.elements.date.value; if (!validDate(d)) return; t.dueOverride = { stage: n.id, date: d }; addLog(t, `Due date for “${n.name}” set to ${fmtDate(d)}${f.elements.reason.value.trim() ? ': ' + clip(f.elements.reason.value, 200) : ''}`); save(); f.closest('dialog').close(); refresh(); },
@@ -5998,7 +6565,7 @@ document.addEventListener('change', e => {
   if (el.id === 'restoreFile') return restore(el);
   if (el.id === 'storeFile') { const file = el.files[0]; el.value = ''; if (file) storeImportReview(file); return; }
   if (el.id === 'kphoto') { [...el.files].forEach(f => { if (kioskPhotos.length < 4 && /^image\//.test(f.type)) kioskPhotos.push({ file: f, url: URL.createObjectURL(f) }); }); if (el.files.length + kioskPhotos.length > 4) toast('Up to 4 photos per ticket'); el.value = ''; return paintKioskPhotos(); }
-  if (d.photoFor) { const o = ownerOf(d.photoFor), files = [...el.files]; el.value = ''; if (o && files.length) photosIn(o, files, el.hasAttribute('capture') ? 'Camera' : ''); return; }
+  if (d.photoFor) { const o = ownerOf(d.photoFor), files = [...el.files]; el.value = ''; if (o && files.length) photosIn(o, files, el.hasAttribute('capture') ? 'Camera' : '', d.kind || ''); return; }
   if (el.name === 'pics' && el.closest('form[data-form=snagAdd]')) { const n = el.files.length, sp = $('[data-snagpics]', el.closest('form')); if (sp) sp.textContent = n ? n + (n === 1 ? ' photo' : ' photos') : 'Photos'; return; }
   if (d.owner) { const t = S.tickets.find(t => t.id === d.owner); if (!t) return; t.owner = el.value; addLog(t, el.value ? 'Assigned to ' + ownerName(el.value) : 'Unassigned'); save(); return softRefresh(); }
   if (d.sf) { sf[d.sf] = el.value; return softRefresh(); }
@@ -6010,6 +6577,16 @@ document.addEventListener('change', e => {
   }
   if (el.closest('form[data-form=move]')) { if (el.name === 'stage' || el.name === 'at') paintMove(true); if (el.name === 'due') el.dataset.touched = 1; return; }
   if (d.desk) { S.desk[d.desk] = clip(el.value, 200); save(); return softRefresh(); }
+  if (d.rf) { rf[d.rf] = el.value; return refresh(); }
+  if (d.uzone) { const u = userBy(d.uzone); if (u) { const z = $$(`input[data-uzone="${CSS.escape(d.uzone)}"]:checked`).map(x => x.value); if (!z.length) { el.checked = true; return toast('A PM needs at least one region', true); } setUser(u.email, { regions: z }); } return; }
+  if (d.szone) { const st = storeByCode(d.szone); if (st) { st.zone = el.value; save(); softRefresh(); } return; }
+  if (d.vfile) { const it = visitDraft && visitDraft.items[Number(d.vfile)]; if (it) { it.files = it.files.concat([...el.files]); el.value = ''; const c = $(`[data-vcount="${d.vfile}"]`); if (c) c.textContent = it.files.length + ' photos'; } return; }
+  if (el.closest('form[data-form=visit]') && visitDraft) {
+    const m = el.name.match(/^([sn])(\d+)$/);
+    if (m) { const it = visitDraft.items[Number(m[2])]; if (m[1] === 's') { it.status = el.value; const v = el.closest('.vitem'); $$('.seg3 label', v).forEach(l => l.className = l.querySelector('input').checked ? 'on ' + l.querySelector('input').value : ''); $('.vbody', v).hidden = el.value !== 'issue'; } else it.note = clip(el.value, 140); return; }
+    if (el.name === 'store') visitDraft.store = el.value; if (el.name === 'date') visitDraft.date = el.value; if (el.name === 'remarks') visitDraft.remarks = el.value; return;
+  }
+  if (el.name === 'role' && el.closest('form[data-form=login]')) { const f = el.closest('form'); $$('[data-for]', f).forEach(x => x.hidden = x.dataset.for !== el.value); return; }
   if (el.hasAttribute('data-formurl')) { S.desk.formUrl = clip(el.value, 1500); save(); return softRefresh(); }
   if (el.id === 'formXlsx') { const file = el.files[0]; el.value = ''; if (!file) return; (async () => { try { const r = await importFormRows(readSheet(new Uint8Array(await file.arrayBuffer()), file.name), Forms.dir); Forms.last = Object.assign(r, { at: Date.now() }); save(); refresh(); toast(`${r.added} new from the form, ${r.skipped} already in`); } catch (e) { toast(e.message, true); } })(); return; }
   if (el.name === 'who' && el.closest('form[data-form=syncJoin]')) { const o = el.selectedOptions[0], f = el.closest('form'); if (el.value) { f.elements.code.value = el.value; f.elements.name.value = o.dataset.name || ''; } return; }
