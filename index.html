@@ -3462,8 +3462,8 @@ const Cloud = {
   siteId: '', ids: {}, drives: {}, meta: { tickets: {}, requests: {}, stores: {}, settings: {} }, delta: {}, noDelta: false,
   pool: { tkt: [], req: [] }, busy: false, again: false, pushTimer: 0, pollTimer: 0, lastSync: 0, offline: false, store: null
 };
-const isAdmin = () => Cloud.on ? ['admin', 'super', 'head'].includes(Cloud.role) : Sync.on ? (myUser() || { role: 'admin' }).role === 'admin' : true;
-const isDesk = () => !Cloud.on || ['admin', 'desk', 'super', 'head', 'pm'].includes(Cloud.role);
+const isAdmin = () => Cloud.on ? ['admin', 'super', 'head', 'fm'].includes(Cloud.role) : Sync.on ? (myUser() || { role: 'admin' }).role === 'admin' : true;
+const isDesk = () => !Cloud.on || ['admin', 'desk', 'super', 'head', 'fm', 'pm'].includes(Cloud.role);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const POOL_KEY = () => 'ticketdesk.pool.' + (Cloud.cfg ? Cloud.cfg.siteUrl : '');
 const OUTBOX_KEY = () => 'ticketdesk.outbox.' + (Cloud.cfg ? Cloud.cfg.siteUrl : '');
@@ -4298,8 +4298,8 @@ function fireDataSection() {
 const ZONES = ['North', 'East', 'West', 'South'];
 const LOGIN_DOMAIN = 'thck-ticketdesk.app';
 const Team = { regions: [], vendorName: '', id: '' };
-const ROLE_NAMES = { super: 'Super admin', head: 'Project head', pm: 'Project manager', vendor: 'Vendor' };
-const isAll = () => !Cloud.on || ['super', 'head', 'admin'].includes(Cloud.role);
+const ROLE_NAMES = { super: 'Super admin', head: 'Project head', fm: 'FM manager', pm: 'Project manager', vendor: 'Vendor' };
+const isAll = () => !Cloud.on || ['super', 'head', 'fm', 'admin'].includes(Cloud.role);
 const isPM = () => Cloud.on && Cloud.role === 'pm';
 const isVendor = () => Cloud.on && Cloud.role === 'vendor';
 const isSuper = () => !Cloud.on || ['super', 'admin'].includes(Cloud.role);
@@ -4313,12 +4313,21 @@ const WORKFLOW = [
   { id: 'assigned', name: 'Assigned to vendor', target: 1, role: 'assigned' },
   { id: 'quote', name: 'Rate shared by vendor', target: 1, role: 'quote' },
   { id: 'sent', name: 'Sent for approval', target: 1, role: 'sent' },
-  { id: 'approved', name: 'Rate approved', target: 2, role: 'approved' },
+  { id: 'fmok', name: 'Approved by FM manager', target: 1, role: 'fmok' },
+  { id: 'approved', name: 'Approved by Project head', target: 1, role: 'approved' },
   { id: 'work', name: 'Work done by vendor', target: 5, role: 'work' },
   { id: 'done', name: 'Closed by PM', target: 2, role: 'done' }
 ];
-const STAFF = ['super', 'head', 'pm', 'admin', 'desk'];
-const MOVERS = { quote: STAFF.concat('vendor'), work: STAFF.concat('vendor') };
+const STAFF = ['super', 'head', 'fm', 'pm', 'admin', 'desk'];
+/* two approvals: the FM manager first, then the project head; only they (or a super admin) can give them */
+const MOVERS = { quote: STAFF.concat('vendor'), work: STAFF.concat('vendor'), fmok: ['super', 'fm', 'admin'], approved: ['super', 'head', 'admin'] };
+const canApprove = lvl => Fire.on && (lvl === 1 ? ['super', 'fm', 'admin'] : ['super', 'head', 'admin']).includes(Cloud.role);
+/* approvals count only after the latest rate from the vendor (a rate sent back has to be approved again) */
+function hasStage(t, role) {
+  const q = S.stages.find(s => s.role === 'quote'), qi = q ? stageIdx(q.id) : -1;
+  let from = 0; t.history.forEach((h, i) => { if (stageIdx(h.stage) <= qi) from = i; });
+  return t.history.slice(from).some(h => stageBy(h.stage).role === role);
+}
 const canMoveTo = st => !Cloud.on || (MOVERS[st.role] || STAFF).includes(Cloud.role);
 /* the stages this person may move a ticket to: staff can skip ahead, a vendor only takes the next step */
 function movable(t) {
@@ -4329,13 +4338,26 @@ function movable(t) {
 const photosOf = (t, kind) => (t.photos || []).filter(p => (p.kind || '') === kind);
 const jobReady = t => photosOf(t, 'job').length > 0 && photosOf(t, 'ack').length > 0;
 function moveBlock(t, st) {
+  if (Fire.on && S.stages.some(s => s.role === 'fmok')) {
+    const i = stageIdx(st.id), need = r => { const x = S.stages.find(s => s.role === r); return x && i > stageIdx(x.id) && !hasStage(t, r); };
+    if (st.role === 'approved' && !hasStage(t, 'fmok')) return 'The FM manager has to approve the rate before the project head.';
+    if (need('fmok') || need('approved')) return 'The rate needs both approvals first: FM manager, then project head.';
+  }
   if ((st.role === 'work' || st.role === 'done') && Fire.on && !jobReady(t)) return `${st.role === 'work' ? 'The job cannot be marked done' : 'The ticket cannot be closed'} without ${photosOf(t, 'job').length ? '' : 'photos of the finished job'}${!photosOf(t, 'job').length && !photosOf(t, 'ack').length ? ' and ' : ''}${photosOf(t, 'ack').length ? '' : 'the store acknowledgement (sign and stamp)'}. Add them under Photos first; they can be added later too.`;
   if (st.role === 'quote' && isVendor() && !(t.rates || []).length && t.quote == null) return '';
   return '';
 }
 /* a one-time switch to the store workflow, while no ticket uses the old steps */
 function fireWorkflow() {
-  if (S.stages.some(s => s.role === 'sent') || S.tickets.length) return false;
+  if (S.stages.some(s => s.role === 'sent')) {
+    /* add the FM manager approval to a workflow made before it existed */
+    if (S.stages.some(s => s.role === 'fmok')) return false;
+    const i = S.stages.findIndex(s => s.role === 'sent'); if (i < 0) return false;
+    S.stages.splice(i + 1, 0, Object.assign({}, WORKFLOW.find(x => x.role === 'fmok')));
+    const ap = S.stages.find(s => s.role === 'approved'); if (ap && ap.name === 'Rate approved') ap.name = 'Approved by Project head';
+    return true;
+  }
+  if (S.tickets.length) return false;
   S.stages = WORKFLOW.map(x => Object.assign({}, x)); return true;
 }
 
@@ -4424,11 +4446,26 @@ async function createLogin(f) {
   const u = { email: em, id, name, role, regions, vendorName, phone: clip(e.phone.value, 20), notify: clip(String(e.notify.value || '').toLowerCase(), 120), uid, active: true, created: new Date().toISOString(), by: Cloud.me.name || '' };
   try { await fdoc('users', em).set(u); } catch (x) { b.disabled = false; return toast('The account was made but not saved to Ticket Desk: ' + (x.code || x.message), true); }
   if (role === 'vendor') remember('vendors', vendorName);
+  const pwTyped = e.pw.value;
   S.users.push(u); save(); f.reset(); b.disabled = false; refresh();
-  dialog(`<div class="dlg"><div class="dlg-h"><div><h2>Login ready for ${esc(name)}</h2><p>${esc(ROLE_NAMES[role])}${regions.length ? ', ' + esc(regions.join(', ')) : ''}${vendorName ? ', ' + esc(vendorName) : ''}</p></div>${closeBtn}</div>
-    <div class="dlg-b"><dl class="kv"><div><dt>Web address</dt><dd>${esc(baseUrl())}</dd></div><div><dt>Login ID</dt><dd class="num">${esc(id)}</dd></div><div><dt>Password</dt><dd>The one you just typed</dd></div></dl>
-    <p class="help" style="margin-top:10px">Send the address and login ID. Share the password separately, for example by phone. They can change it in Settings, My account.</p></div>
-    <div class="dlg-f">${u.phone ? `<a class="btn" target="_blank" rel="noopener" href="https://wa.me/${esc(waNum(u.phone))}?text=${encodeURIComponent(`Your ${S.org} login\n${baseUrl()}\nLogin ID: ${id}\nPassword: I will share it separately.`)}">WhatsApp the login ID</a>` : ''}<button class="btn primary" data-act="close">Done</button></div></div>`);
+  shareLogin(u, pwTyped);
+}
+/* tell someone about their login: WhatsApp, email or copy; the password only when it was just typed and the sender chooses to include it */
+function loginMsg(u, pw) {
+  return `Hello ${u.name},\n\nYou now have a login for ${S.org} (Ticket Desk) as ${ROLE_NAMES[u.role] || u.role}${u.role === 'pm' && (u.regions || []).length ? ' for ' + u.regions.join(', ') : ''}${u.vendorName ? ' (' + u.vendorName + ')' : ''}.\n\nOpen: ${baseUrl()}\nLogin ID: ${u.id || loginId(u.email)}\nPassword: ${pw || 'I will share it separately'}\n\nOn a phone, open the link and use "Add to Home screen" to keep it as an app. You can change your password in Settings, My account.`;
+}
+function shareLogin(u, pw) {
+  const d = dialog(`<div class="dlg"><div class="dlg-h"><div><h2>${pw ? 'Login ready for ' : 'Send login details to '}${esc(u.name)}</h2><p>${esc(ROLE_NAMES[u.role] || u.role)}${(u.regions || []).length ? ', ' + esc(u.regions.join(', ')) : ''}${u.vendorName ? ', ' + esc(u.vendorName) : ''}</p></div>${closeBtn}</div>
+    <div class="dlg-b"><dl class="kv"><div><dt>Web address</dt><dd>${esc(baseUrl())}</dd></div><div><dt>Login ID</dt><dd class="num">${esc(u.id || loginId(u.email))}</dd></div></dl>
+    ${pw ? `<label class="au-ack" style="margin-top:10px"><input type="checkbox" id="lmPw"> Put the password in the message (otherwise share it by phone)</label>` : `<p class="help" style="margin-top:10px">Passwords cannot be read back. If they forgot it: switch this login off and make a new one, or ask them to change it in My account.</p>`}
+    <textarea class="msg" rows="9" readonly style="width:100%;margin-top:10px">${esc(loginMsg(u, ''))}</textarea></div>
+    <div class="dlg-f">${u.phone ? `<a class="btn primary" id="lmWa" target="_blank" rel="noopener" href="#">WhatsApp ${esc(u.phone)}</a>` : '<span class="help">Add a mobile number (Edit) to send on WhatsApp.</span>'}
+      ${u.notify ? `<a class="btn" id="lmMail" href="#">Email ${esc(u.notify)}</a>` : ''}<button class="btn" data-act="copyMsg">${icon('copy')}Copy message</button><button class="btn" data-act="close">Done</button></div></div>`);
+  const ta = d.querySelector('textarea.msg'), pwBox = d.querySelector('#lmPw');
+  const paint = () => { const m = loginMsg(u, pwBox && pwBox.checked ? pw : ''); ta.value = m;
+    const wa = d.querySelector('#lmWa'); if (wa) wa.href = `https://wa.me/${waNum(u.phone)}?text=${encodeURIComponent(m)}`;
+    const ml = d.querySelector('#lmMail'); if (ml) ml.href = `mailto:${encodeURIComponent(u.notify)}?subject=${encodeURIComponent('Your ' + S.org + ' Ticket Desk login')}&body=${encodeURIComponent(m)}`; };
+  if (pwBox) pwBox.addEventListener('change', paint); paint();
 }
 const waNum = p => { const d = String(p || '').replace(/\D/g, ''); return d.length === 10 ? '91' + d : d; };
 async function setUser(em, patch) {
@@ -4486,7 +4523,7 @@ function usersSection() {
   return `<section class="card"><header><div><h2>Logins</h2><p>Each person signs in with a login ID and password. Super admins and project heads see all India; a PM sees the stores of their regions; a vendor sees only the jobs given to them.</p></div></header><div class="body" style="display:grid;gap:14px">
     ${rows.length ? `<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Name</th><th>Login ID</th><th>Role</th><th class="hide-s">Regions or company</th><th class="hide-s">Phone</th><th></th></tr></thead><tbody>${rows.map(u => `<tr${u.active === false ? ' class="off"' : ''}><td><b>${esc(u.name)}</b>${u.active === false ? ' <span class="chip">Switched off</span>' : ''}</td><td class="num">${esc(u.id || loginId(u.email))}</td><td>${esc(ROLE_NAMES[u.role] || u.role)}</td>
       <td class="hide-s">${u.role === 'pm' ? (can ? ZONES.map(z => `<label class="zchk"><input type="checkbox" data-uzone="${esc(u.email)}" value="${z}" ${(u.regions || []).includes(z) ? 'checked' : ''}>${z}</label>`).join('') : esc((u.regions || []).join(', '))) : u.role === 'vendor' ? esc(u.vendorName) : 'All India'}</td><td class="hide-s">${esc(u.phone || '')}</td>
-      <td class="r" style="white-space:nowrap">${can ? `<button class="btn sm" data-act="userEdit" data-email="${esc(u.email)}">${icon('edit')}Edit</button>` : ''}${can && u.email !== Cloud.me.email ? `<button class="btn sm" data-act="userToggle" data-email="${esc(u.email)}">${u.active === false ? 'Switch on' : 'Switch off'}</button><button class="btn ghost sm" data-act="userRm" data-email="${esc(u.email)}" aria-label="Remove ${esc(u.name)}">${icon('trash')}</button>` : ''}</td></tr>`).join('')}</tbody></table></div>` : '<p class="help">No logins yet. Create your own super admin login first.</p>'}
+      <td class="r" style="white-space:nowrap">${can ? `<button class="btn sm" data-act="userEdit" data-email="${esc(u.email)}">${icon('edit')}Edit</button><button class="btn sm" data-act="userSend" data-email="${esc(u.email)}">${icon('mail')}Send login</button>` : ''}${can && u.email !== Cloud.me.email ? `<button class="btn sm" data-act="userToggle" data-email="${esc(u.email)}">${u.active === false ? 'Switch on' : 'Switch off'}</button><button class="btn ghost sm" data-act="userRm" data-email="${esc(u.email)}" aria-label="Remove ${esc(u.name)}">${icon('trash')}</button>` : ''}</td></tr>`).join('')}</tbody></table></div>` : '<p class="help">No logins yet. Create your own super admin login first.</p>'}
     ${can ? `<form data-form="login" class="login-new"><h3 class="sec">Create a login</h3><div class="grid3">
       <label class="f">Name<input type="text" name="name" required maxlength="80" placeholder="Rahul Kumar"></label>
       <label class="f">Login ID <small>letters, digits, dot</small><input type="text" name="id" required maxlength="60" autocapitalize="none" spellcheck="false" placeholder="pm.north"></label>
@@ -4498,8 +4535,10 @@ function usersSection() {
       <label class="f">Password <small>at least 6</small><input type="password" name="pw" required minlength="6" autocomplete="new-password"></label>
       <div class="f" style="align-self:end"><button class="btn primary">${icon('plus')}Create login</button></div></div>${dlist('dl-vendors', S.vendors)}
       <p class="help">Forgotten passwords cannot be read back. Switch the old login off and create a new one; tickets are not affected.</p></form>` : ''}</div></section>
-  <section class="card"><header><div><h2>Approvals</h2><p>Rate approvals are sent to this address from a ticket.</p></div></header><div class="body grid2">
-    <label class="f">Project head email<input type="email" data-desk="headEmail" value="${esc(S.desk.headEmail || '')}" placeholder="projecthead@company.com" ${isAll() ? '' : 'disabled'}></label>
+  <section class="card"><header><div><h2>Approvals</h2><p>Every rate needs two approvals: first the FM manager, then the project head. The rate card goes to these addresses from a ticket.</p></div></header><div class="body grid2">
+    <label class="f">FM manager email <small>approval 1</small><input type="email" data-desk="fmEmail" value="${esc(S.desk.fmEmail || '')}" placeholder="fmmanager@company.com" ${isAll() ? '' : 'disabled'}></label>
+    <label class="f">FM manager name<input type="text" data-desk="fmName" value="${esc(S.desk.fmName || '')}" maxlength="80" ${isAll() ? '' : 'disabled'}></label>
+    <label class="f">Project head email <small>approval 2</small><input type="email" data-desk="headEmail" value="${esc(S.desk.headEmail || '')}" placeholder="projecthead@company.com" ${isAll() ? '' : 'disabled'}></label>
     <label class="f">Project head name<input type="text" data-desk="headName" value="${esc(S.desk.headName || '')}" maxlength="80" ${isAll() ? '' : 'disabled'}></label></div></section>`;
 }
 
@@ -4530,10 +4569,13 @@ function teamActions(t) {
   if (!Fire.on) return '';
   const st = stageBy(cur(t).stage), role = st.role, b = [];
   if (isDesk()) {
-    if (t.vendor && ['assigned', 'quote', 'sent', 'approved'].includes(role)) b.push(`<button class="btn sm" data-act="notifyVendor">Tell the vendor</button>`);
+    if (t.vendor && ['assigned', 'quote', 'sent', 'fmok', 'approved'].includes(role)) b.push(`<button class="btn sm" data-act="notifyVendor">Tell the vendor</button>`);
     if (t.quote != null || (t.rates || []).length) b.push(`<button class="btn sm" data-act="quotePdf">${icon('down')}Rate card PDF</button>`);
-    if (role === 'quote' || role === 'sent') b.push(`<button class="btn sm" data-act="sendApproval">${icon('mail')}Send for approval</button>`);
-    if (role === 'sent' && isAll()) b.push(`<button class="btn sm primary" data-act="approveRate">Approve rate</button>`);
+    if (role === 'quote' || role === 'sent') b.push(`<button class="btn sm" data-act="sendApproval" data-lvl="1">${icon('mail')}Send to FM manager</button>`);
+    if (role === 'fmok') b.push(`<button class="btn sm" data-act="sendApproval" data-lvl="2">${icon('mail')}Send to Project head</button>`);
+    if (role === 'sent' && canApprove(1)) b.push(`<button class="btn sm primary" data-act="approveRate" data-lvl="1">Approve as FM manager</button>`);
+    if (role === 'fmok' && canApprove(2)) b.push(`<button class="btn sm primary" data-act="approveRate" data-lvl="2">Approve as Project head</button>`);
+    if ((role === 'sent' && canApprove(1)) || (role === 'fmok' && canApprove(2))) b.push(`<button class="btn sm danger" data-act="rejectRate">Send back to vendor</button>`);
     if (['work', 'done'].includes(role)) b.push(`<button class="btn sm" data-act="jobPdf">${icon('down')}Job sheet PDF</button>`);
   }
   if (isVendor() && role === 'done') b.push(`<button class="btn sm" data-act="jobPdf">${icon('down')}Job sheet PDF</button>`);
@@ -4558,7 +4600,7 @@ const rateTable = t => (t.rates || []).length ? `<div class="tbl-wrap"><table cl
 /* ---------- a vendor's home: their jobs, by what is needed next ---------- */
 function viewVendor() {
   const mine = S.tickets.filter(t => !t.cancelled), by = r => mine.filter(t => stageBy(cur(t).stage).role === r);
-  const groups = [['Give your rate', by('assigned'), 'New jobs. Visit or call the store and share an approximate rate.'], ['Waiting for approval', by('quote').concat(by('sent')), 'The PM is getting your rate approved.'],
+  const groups = [['Give your rate', by('assigned'), 'New jobs. Visit or call the store and share an approximate rate.'], ['Waiting for approval', by('quote').concat(by('sent'), by('fmok')), 'Your rate goes to the FM manager, then the project head.'],
     ['Approved, do the work', by('approved'), 'Finish the job, then add job photos and the store\'s sign and stamp.'], ['Waiting for PM to close', by('work'), 'The PM checks and closes the job.'], ['Closed', by('done').slice(0, 30), 'Download the job sheet to submit with your bill.']];
   const row = t => `<a class="item" href="#ticket/${encodeURIComponent(t.id)}"><div><b>${esc(t.title)}</b><span class="sub">${esc(t.id)}, ${esc(t.site)}${t.category ? ', ' + esc(t.category) : ''}</span></div><div class="r">${chip(t, health(t))}<span class="sub">${t.approved != null ? fmtMoney(t.approved) + ' approved' : t.quote != null ? fmtMoney(t.quote) + ' quoted' : ''}</span></div></a>`;
   return `<div class="vendor-home">${!mine.length ? `<div class="card empty"><h2>No jobs yet</h2><p>Jobs assigned to ${esc(Team.vendorName || 'you')} show here as soon as a PM gives them to you.</p></div>` : ''}
@@ -4568,9 +4610,9 @@ function viewVendor() {
 function approvalsBox() {
   if (!Fire.on || isVendor()) return '';
   const role = t => stageBy(cur(t).stage).role, open = S.tickets.filter(t => tstate(t) === 'open');
-  const wait = open.filter(t => role(t) === 'sent'), close = open.filter(t => role(t) === 'work'), fresh = open.filter(t => role(t) === 'raised'), rated = open.filter(t => role(t) === 'quote');
+  const lvl1 = open.filter(t => role(t) === 'sent'), lvl2 = open.filter(t => role(t) === 'fmok'), wait = canApprove(1) && canApprove(2) ? lvl1.concat(lvl2) : canApprove(1) ? lvl1 : canApprove(2) ? lvl2 : lvl1.concat(lvl2), close = open.filter(t => role(t) === 'work'), fresh = open.filter(t => role(t) === 'raised'), rated = open.filter(t => role(t) === 'quote');
   const li = (l, what) => l.slice(0, 6).map(t => `<a class="item" href="#ticket/${encodeURIComponent(t.id)}"><div><b>${esc(t.title)}</b><span class="sub">${esc(t.id)}, ${esc(t.site)}${zoneOf(t) ? ', ' + zoneOf(t) : ''}${t.vendor ? ', ' + esc(t.vendor) : ''}</span></div><div class="r"><span class="sub">${what(t)}</span></div></a>`).join('') + (l.length > 6 ? `<p class="help" style="padding:6px 10px">and ${l.length - 6} more</p>` : '');
-  const parts = [[isAll() ? 'Rates waiting for your approval' : 'Rates sent for approval', wait, t => fmtMoney(t.quote)], ['Jobs done, waiting for you to close', close, t => photosOf(t, 'ack').length ? 'sign and stamp added' : 'no sign and stamp yet'], ['New from stores, assign a vendor', fresh, t => fmtDate(t.raisedAt)], ['Rates in from vendors, send for approval', rated, t => fmtMoney(t.quote)]].filter(p => p[1].length);
+  const parts = [[canApprove(1) || canApprove(2) ? 'Rates waiting for your approval' : 'Rates out for approval', wait, t => `${fmtMoney(t.quote)}, ${role(t) === 'fmok' ? 'with Project head' : 'with FM manager'}`], [canApprove(2) && !canApprove(1) ? 'Rates with the FM manager (approval 1)' : '', lvl1, t => fmtMoney(t.quote) + ', with FM manager'], ['Jobs done, waiting for you to close', close, t => photosOf(t, 'ack').length ? 'sign and stamp added' : 'no sign and stamp yet'], ['New from stores, assign a vendor', fresh, t => fmtDate(t.raisedAt)], ['Rates in from vendors, send for approval', rated, t => fmtMoney(t.quote)]].filter(p => p[0] && p[1].length);
   return parts.length ? `<div class="todo-grid">${parts.map(([h, l, w]) => `<section class="card"><header><div><h2>${h} <span class="count-b">${l.length}</span></h2></div></header><div class="items">${li(l, w)}</div></section>`).join('')}</div>` : '';
 }
 
@@ -4611,7 +4653,14 @@ async function quotePdf(t) {
   P.autoTable(doc, { startY: y, head: [['#', 'Item or work', 'Qty', 'Rate', 'Amount']], body: (t.rates || []).length ? t.rates.map((r, i) => [i + 1, r.item, r.qty, rs(r.rate), rs(r.qty * r.rate)]) : [[1, 'As quoted by the vendor', 1, rs(t.quote), rs(t.quote)]],
     foot: [['', 'Total (approximate, before taxes)', '', '', rs((t.rates || []).length ? rateTotal(t) : t.quote)]], headStyles: { fillColor: [31, 76, 140] }, footStyles: { fillColor: [235, 240, 248], textColor: 20 }, styles: { fontSize: 9 } });
   y = doc.lastAutoTable.finalY + 14;
-  doc.setFontSize(9); doc.text('Requested by: ' + (Cloud.me ? Cloud.me.name || '' : ''), 12, y); doc.text('Approved by: ______________________', 110, y); y += 10; doc.text('Date: ______________', 110, y);
+  /* two approval boxes: FM manager, then project head; filled in when approved in the app */
+  const ap = role => { let e = null; if (hasStage(t, role)) t.history.forEach(h => { if (stageBy(h.stage).role === role) e = h; }); return e; };
+  doc.setFontSize(9); doc.text('Requested by: ' + (Cloud.me ? Cloud.me.name || '' : ''), 12, y); y += 8;
+  [['Approval 1: FM manager', ap('fmok'), S.desk.fmName], ['Approval 2: Project head', ap('approved'), S.desk.headName]].forEach(([h, e, nm], i) => {
+    const x = 12 + i * 96; doc.setDrawColor(200); doc.rect(x, y, 90, 28); doc.setFont('helvetica', 'bold'); doc.text(h, x + 3, y + 6); doc.setFont('helvetica', 'normal');
+    if (e) { doc.setTextColor(30, 120, 70); doc.text(`Approved by ${e.by || nm || ''}`, x + 3, y + 14); doc.text(`on ${fmtDate(e.at)}, in Ticket Desk`, x + 3, y + 20); doc.setTextColor(20); }
+    else { doc.text(`Name: ${nm || '____________________'}`, x + 3, y + 14); doc.text('Sign and date: ______________', x + 3, y + 22); }
+  });
   return { doc, name: `${t.id} rate approval.pdf` };
 }
 async function jobPdf(t) {
@@ -4644,13 +4693,17 @@ async function savePdf(make) {
   try { toast('Making the PDF…'); const { doc, name } = await make(); doc.save(name); } catch (e) { toast('PDF not made: ' + e.message, true); }
 }
 /* send the rate card to the project head: share the PDF on a phone, or download it and open a mail */
-async function sendApproval(t) {
-  const to = S.desk.headEmail || '', { doc, name } = await quotePdf(t), blob = doc.output('blob'), file = new File([blob], name, { type: 'application/pdf' });
+async function sendApproval(t, lvl) {
+  lvl = lvl || (stageBy(cur(t).stage).role === 'fmok' ? 2 : 1);
+  const who = lvl === 1 ? { email: S.desk.fmEmail, name: S.desk.fmName, title: 'FM manager' } : { email: S.desk.headEmail, name: S.desk.headName, title: 'Project head' };
+  const to = who.email || '', { doc, name } = await quotePdf(t), blob = doc.output('blob'), file = new File([blob], name, { type: 'application/pdf' });
   const link = baseUrl() + '#ticket/' + encodeURIComponent(t.id), total = (t.rates || []).length ? rateTotal(t) : t.quote;
-  const subject = `Rate approval: ${t.id} ${t.site}, ${fmtMoney(total)}`, body = `Dear ${S.desk.headName || 'Sir/Madam'},\n\nPlease approve the rate below.\n\nTicket: ${t.id}\nProblem: ${t.title}\nStore: ${t.site}${zoneOf(t) ? ' (' + zoneOf(t) + ')' : ''}\nVendor: ${t.vendor}\nRate: ${fmtMoney(total)} (approximate, before taxes)\n\nThe rate card is attached. You can also approve it in Ticket Desk:\n${link}\n\nRegards,\n${Cloud.me ? Cloud.me.name || '' : ''}`;
-  const mark = () => { if (stageBy(cur(t).stage).role === 'quote') { const sent = S.stages.find(s => s.role === 'sent'); if (sent) { t.history.push({ stage: sent.id, at: today(), note: 'Rate card sent to ' + (S.desk.headName || to || 'project head'), by: Cloud.me.name || '' }); save(); refresh(); } } };
-  dialog(`<div class="dlg"><div class="dlg-h"><div><h2>Send for approval</h2><p>${esc(t.id)}, ${esc(fmtMoney(total))}${to ? ' to ' + esc(to) : ''}</p></div>${closeBtn}</div>
-    <div class="dlg-b"><p>${navigator.canShare && navigator.canShare({ files: [file] }) ? 'Share opens your mail or WhatsApp with the rate card PDF attached.' : 'Email downloads the PDF and opens a mail with the details. Attach the downloaded PDF before sending.'}</p>${to ? '' : '<p class="help">Tip: save the project head\'s email in Settings, Approvals.</p>'}</div>
+  const subject = `Rate approval: ${t.id} ${t.site}, ${fmtMoney(total)}`, body = `Dear ${who.name || 'Sir/Madam'},\n\nPlease approve the rate below${lvl === 2 ? ' (approved by the FM manager' + (S.desk.fmName ? ', ' + S.desk.fmName : '') + ')' : ''}.\n\nTicket: ${t.id}\nProblem: ${t.title}\nStore: ${t.site}${zoneOf(t) ? ' (' + zoneOf(t) + ')' : ''}\nVendor: ${t.vendor}\nRate: ${fmtMoney(total)} (approximate, before taxes)\n\nThe rate card is attached. You can also approve it in Ticket Desk:\n${link}\n\nRegards,\n${Cloud.me ? Cloud.me.name || '' : ''}`;
+  const mark = () => { const r = stageBy(cur(t).stage).role, note = `Rate card sent to ${who.title}${who.name || to ? ' (' + (who.name || to) + ')' : ''}`;
+    if (lvl === 1 && r === 'quote') { const sent = S.stages.find(s => s.role === 'sent'); if (sent) t.history.push({ stage: sent.id, at: today(), note, by: Cloud.me.name || '' }); } else addLog(t, note + (Cloud.me.name ? ' by ' + Cloud.me.name : ''));
+    save(); refresh(); };
+  dialog(`<div class="dlg"><div class="dlg-h"><div><h2>Send to ${who.title}</h2><p>${lvl === 1 ? 'Approval 1 of 2' : 'Approval 2 of 2'}: ${esc(t.id)}, ${esc(fmtMoney(total))}${to ? ' to ' + esc(to) : ''}</p></div>${closeBtn}</div>
+    <div class="dlg-b"><p>${navigator.canShare && navigator.canShare({ files: [file] }) ? 'Share opens your mail or WhatsApp with the rate card PDF attached.' : 'Email downloads the PDF and opens a mail with the details. Attach the downloaded PDF before sending.'}</p>${to ? '' : `<p class="help">Tip: save the ${who.title}'s email in Settings, Approvals.</p>`}</div>
     <div class="dlg-f">${navigator.canShare && navigator.canShare({ files: [file] }) ? `<button class="btn primary" data-act="shareApproval">Share PDF</button>` : ''}<button class="btn${navigator.canShare && navigator.canShare({ files: [file] }) ? '' : ' primary'}" data-act="mailApproval">Email</button><button class="btn" data-act="dlApproval">${icon('down')}Download PDF</button></div></div>`);
   window.__approval = { t, file, blob, name, to, subject, body, mark };
 }
@@ -6451,10 +6504,11 @@ function paintMove(keepDue) {
   const st = stageBy(f.stage.value), i = stageIdx(st.id), nx = S.stages[i + 1], ex = $('#moveExtra', f), block = moveBlock(t, st);
   ex.innerHTML = block ? `<div class="banner warn span2">${esc(block)}</div>` : st.role === 'assigned' ? `<label class="f span2">Vendor<input type="text" name="vendor" list="dl-vendors" value="${esc(t.vendor)}" maxlength="80"${Fire.on ? ' required' : ''}></label>${Fire.on ? `<p class="help span2">${vendorLogin(t.vendor) ? 'The job will show in this vendor\'s app.' : 'Pick a vendor with a login so the job shows in their app.'}</p>` : ''}`
     : st.role === 'quote' && Fire.on ? rateEditor(t)
-    : st.role === 'sent' ? `<p class="help span2">After saving, send the rate card to ${esc(S.desk.headName || S.desk.headEmail || 'the project head')} from the ticket.</p>`
+    : st.role === 'sent' ? `<p class="help span2">After saving, send the rate card to the FM manager${S.desk.fmName ? ' (' + esc(S.desk.fmName) + ')' : ''} from the ticket. Then it goes to the project head.</p>`
+    : st.role === 'fmok' ? `<p class="help span2">Approval 1 of 2. The project head approves next.</p>`
     : st.role === 'work' ? moneyField('final', 'Final bill amount, before tax', t.final ?? t.approved, 'what you will bill')
     : st.role === 'quote' ? moneyField('quote', 'Quote amount', t.quote)
-      : st.role === 'approved' ? moneyField('approved', 'Approved amount', t.approved ?? t.quote, t.quote != null ? 'quote was ' + fmtMoney(t.quote) : '') + (Fire.on && !isAll() ? `<label class="f">Approved by<input type="text" name="approver" value="${esc(S.desk.headName || '')}" maxlength="80" placeholder="Project head"></label>` : '')
+      : st.role === 'approved' ? moneyField('approved', 'Approved amount', t.approved ?? t.quote, t.quote != null ? 'quote was ' + fmtMoney(t.quote) : '') + (Fire.on ? `<p class="help">Approval 2 of 2, by the project head.</p>` : '')
         : st.role === 'po' ? `<label class="f">PO number<input type="text" name="poNo" value="${esc(t.poNo)}" maxlength="40"></label>` + moneyField('po', 'PO value', t.po ?? t.approved)
           : st.role === 'done' ? moneyField('final', 'Final cost', t.final ?? t.po ?? t.approved, 'as billed') : '';
   ex.hidden = !ex.innerHTML; const sb = f.querySelector('.dlg-f .primary'); if (sb) sb.disabled = !!block;
@@ -6793,16 +6847,34 @@ const ACT = {
   notifyVendor: () => notifyVendor(curT()),
   quotePdf: () => savePdf(() => quotePdf(curT())),
   jobPdf: () => savePdf(() => jobPdf(curT())),
-  sendApproval: () => sendApproval(curT()).catch(e => toast('PDF not made: ' + e.message, true)),
+  sendApproval: el => sendApproval(curT(), Number(el.dataset.lvl) || 0).catch(e => toast('PDF not made: ' + e.message, true)),
   shareApproval: async el => { const a = window.__approval; if (!a) return; try { await navigator.share({ files: [a.file], title: a.subject, text: a.body }); a.mark(); ACT.close(el); } catch (e) { if (e.name !== 'AbortError') toast('Could not share: ' + e.message, true); } },
   mailApproval: el => { const a = window.__approval; if (!a) return; downloadBlob(a.blob, a.name); location.href = `mailto:${encodeURIComponent(a.to)}?subject=${encodeURIComponent(a.subject)}&body=${encodeURIComponent(a.body)}`; a.mark(); ACT.close(el); toast('Attach the downloaded PDF to the mail'); },
   dlApproval: () => { const a = window.__approval; if (a) downloadBlob(a.blob, a.name); },
-  approveRate: () => { const t = curT(), ap = S.stages.find(s => s.role === 'approved'); if (!t || !ap || !confirm(`Approve ${fmtMoney(t.quote)} for ${t.id}?`)) return; t.history.push({ stage: ap.id, at: today(), note: 'Approved in the app by ' + (Cloud.me.name || ''), by: Cloud.me.name || '' }); t.approved = t.quote; save(); refresh(); toast(t.id + ' approved'); },
+  approveRate: el => {
+    const t = curT(), lvl = Number(el.dataset.lvl) || 1, st = S.stages.find(s => s.role === (lvl === 1 ? 'fmok' : 'approved'));
+    if (!t || !st || !canApprove(lvl)) return;
+    const blk = moveBlock(t, st); if (blk) return toast(blk, true);
+    if (!confirm(`Approve ${fmtMoney(t.quote)} for ${t.id} as ${lvl === 1 ? 'FM manager (approval 1 of 2)' : 'Project head (approval 2 of 2)'}?`)) return;
+    const me = Cloud.me.name || '';
+    t.history.push({ stage: st.id, at: today(), note: `Approved in the app by ${me} (${lvl === 1 ? 'FM manager' : 'Project head'})`, by: me });
+    if (lvl === 1) t.fmApproved = t.quote; else t.approved = t.quote;
+    save(); refresh(); toast(lvl === 1 ? `${t.id} approved by FM manager. Next: Project head` : `${t.id} approved. The vendor can start`);
+  },
+  rejectRate: () => {
+    const t = curT(); if (!t) return;
+    const why = prompt('Why is the rate sent back? The vendor and PM will see this.'); if (why == null) return;
+    const as = S.stages.find(s => s.role === 'assigned'); if (!as) return;
+    const me = Cloud.me.name || '';
+    t.history.push({ stage: as.id, at: today(), note: `Rate sent back by ${me}${why.trim() ? ': ' + clip(why, 300) : ''}`, by: me });
+    delete t.fmApproved; save(); refresh(); toast(`${t.id} sent back to the vendor for a new rate`);
+  },
   copyMsg: el => { const m = el.closest('dialog').querySelector('textarea.msg'); copyText(m.value); },
   rateRow: el => { const box = el.closest('.rates'), n = box.querySelectorAll('.rate-r').length; el.insertAdjacentHTML('beforebegin', `<div class="rate-r"><input type="text" name="ri${n}" maxlength="120" aria-label="Item ${n + 1}"><input type="number" name="rq${n}" min="0" step="any" aria-label="Quantity ${n + 1}"><input type="number" name="rr${n}" min="0" step="any" aria-label="Rate ${n + 1}"></div>`); },
   userToggle: el => { const u = userBy(el.dataset.email); if (u) setUser(u.email, { active: u.active === false }); },
   userRm: el => rmUser(el.dataset.email),
   userEdit: el => editUser(el.dataset.email),
+  userSend: el => { const u = userBy(el.dataset.email); if (u) shareLogin(u); },
   notifyOn: () => { try { Notification.requestPermission().then(p => { toast(p === 'granted' ? 'Pop-ups switched on' : 'Pop-ups not allowed by the browser'); refresh(); }); } catch (e) { } },
   xlsReport: () => { const l = reportTickets(); downloadBlob(xlsxBlob(reportSheets(l)), `Ticket Desk report ${rf.zone || (isPM() ? Team.regions.join('-') : 'All India')} ${today()}.xlsx`); },
   pdfReport: () => savePdf(() => maintenancePdf(reportTickets())),
