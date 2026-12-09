@@ -4029,6 +4029,7 @@ function fireListen() {
     snap.docChanges().forEach(ch => {
       if (ch.doc.metadata && ch.doc.metadata.hasPendingWrites) return;
       const d = ch.doc.data() || {};
+      if (ch.doc.id === 'settings' && Fire.oldSet && Fire.oldSet.has(d.d)) return;   /* an older copy of settings this browser already replaced */
       if (ch.doc.id === 'settings') { const m = Cloud.meta.settings.settings; if (m && d.d !== m.json && settingsJSON() === m.json) { try { const us = S.users; Object.assign(S, pick(JSON.parse(d.d), SETTING_KEYS.filter(k => k !== 'users'))); S = migrate(S); S.users = us; m.json = settingsJSON(); n++; } catch (e) { } } }
       if (ch.doc.id === 'backup') Cloud.meta.settings.backup = { json: JSON.stringify(d) };
       if (ch.doc.id === 'public') Object.assign(Fire.pubHash, d.h || {});
@@ -4066,7 +4067,7 @@ async function firePush() {
   const ops = [];
   try {
     if (isDesk()) fireKeys();
-    if (isAll() && Cloud.meta.settings.settings && Cloud.meta.settings.settings.json !== settingsJSON()) { const j = settingsJSON(); ops.push(['set', fdoc('settings', 'settings'), { d: j }]); Cloud.meta.settings.settings.json = j; }
+    if (isAll() && Cloud.meta.settings.settings && Cloud.meta.settings.settings.json !== settingsJSON()) { const j = settingsJSON(); (Fire.oldSet = Fire.oldSet || new Set()).add(Cloud.meta.settings.settings.json); ops.push(['set', fdoc('settings', 'settings'), { d: j }]); Cloud.meta.settings.settings.json = j; }
     const gonePub = [];
     for (const k of ['stores', 'requests', 'tickets']) {
       if (isVendor() && k !== 'tickets') continue;
