@@ -4412,8 +4412,15 @@ async function createLogin(f) {
   let uid = '';
   try {
     const fb = Fire.fb, sec = fb.apps.find(a => a.name === 'td-make') || fb.initializeApp(fb.app().options, 'td-make');
-    const cred = await sec.auth().createUserWithEmailAndPassword(em, e.pw.value); uid = cred.user.uid; await sec.auth().signOut();
-  } catch (x) { b.disabled = false; return toast(x.code === 'auth/email-already-in-use' ? 'That login ID was used before. Pick another one.' : x.code === 'auth/operation-not-allowed' ? 'Password logins are switched off in Firebase (Authentication, Sign-in method, Email/Password).' : 'Could not create the login: ' + (x.code || x.message), true); }
+    try { const cred = await sec.auth().createUserWithEmailAndPassword(em, e.pw.value); uid = cred.user.uid; }
+    catch (x) {
+      if (x.code !== 'auth/email-already-in-use') throw x;
+      /* the account exists but no Ticket Desk login points to it (an earlier try that did not finish): take it over with the same password */
+      try { const c2 = await sec.auth().signInWithEmailAndPassword(em, e.pw.value); uid = c2.user.uid; }
+      catch (y) { throw Object.assign(new Error('half'), { code: 'td/half-made' }); }
+    }
+    await sec.auth().signOut();
+  } catch (x) { b.disabled = false; return toast(x.code === 'td/half-made' ? `The login ID “${id}” was started earlier but never finished. Type the same password as that time to finish it, or pick another login ID.` : x.code === 'auth/operation-not-allowed' ? 'Password logins are switched off in Firebase (Authentication, Sign-in method, Email/Password).' : 'Could not create the login: ' + (x.code || x.message), true); }
   const u = { email: em, id, name, role, regions, vendorName, phone: clip(e.phone.value, 20), notify: clip(String(e.notify.value || '').toLowerCase(), 120), uid, active: true, created: new Date().toISOString(), by: Cloud.me.name || '' };
   try { await fdoc('users', em).set(u); } catch (x) { b.disabled = false; return toast('The account was made but not saved to Ticket Desk: ' + (x.code || x.message), true); }
   if (role === 'vendor') remember('vendors', vendorName);
@@ -4427,6 +4434,32 @@ const waNum = p => { const d = String(p || '').replace(/\D/g, ''); return d.leng
 async function setUser(em, patch) {
   const u = userBy(em); if (!u) return;
   try { await fdoc('users', em).set(Object.assign({}, u, patch)); Object.assign(u, patch); refresh(); toast('Saved'); } catch (x) { toast('Not saved: ' + (x.code || x.message), true); }
+}
+/* change a login's details; the login ID and password stay */
+function editUser(em) {
+  const u = userBy(em); if (!u) return;
+  const d = dialog(`<form class="dlg" id="userEditF"><div class="dlg-h"><div><h2>Edit ${esc(u.name)}</h2><p>Login ID <b>${esc(u.id || loginId(u.email))}</b> stays the same.</p></div>${closeBtn}</div>
+    <div class="dlg-b grid2"><label class="f">Name<input type="text" name="name" required maxlength="80" value="${esc(u.name)}"></label>
+      <label class="f">Mobile <small>for WhatsApp</small><input type="tel" name="phone" maxlength="20" value="${esc(u.phone || '')}"></label>
+      <label class="f">Email for notices<input type="email" name="notify" maxlength="120" value="${esc(u.notify || '')}"></label>
+      <label class="f">Role${u.email === Cloud.me.email ? `<input type="text" value="${esc(ROLE_NAMES[u.role])}" disabled>` : `<select name="role">${Object.entries(ROLE_NAMES).map(([k, v]) => `<option value="${k}"${k === u.role ? ' selected' : ''}>${v}</option>`).join('')}</select>`}</label>
+      <div class="f" data-ufor="pm"${u.role === 'pm' ? '' : ' hidden'}><span>Regions</span><div class="zones">${ZONES.map(z => `<label class="zchk"><input type="checkbox" name="zone" value="${z}" ${(u.regions || []).includes(z) ? 'checked' : ''}>${z}</label>`).join('')}</div></div>
+      <label class="f" data-ufor="vendor"${u.role === 'vendor' ? '' : ' hidden'}>Vendor company<input type="text" name="vendorName" maxlength="80" value="${esc(u.vendorName || '')}"></label></div>
+    <div class="dlg-f"><button type="button" class="btn" data-act="close">Cancel</button><button class="btn primary">Save changes</button></div></form>`, '', true);
+  const f = d.querySelector('form');
+  if (f.elements.role) f.elements.role.addEventListener('change', () => $$('[data-ufor]', f).forEach(x => x.hidden = x.dataset.ufor !== f.elements.role.value));
+  f.addEventListener('submit', async ev => {
+    ev.preventDefault();
+    const e = f.elements, role = e.role ? e.role.value : u.role, name = clip(e.name.value, 80), regions = role === 'pm' ? $$('input[name=zone]:checked', f).map(x => x.value) : [], vendorName = role === 'vendor' ? clip(e.vendorName.value, 80) : '';
+    const notify = clip(String(e.notify.value || '').trim().toLowerCase(), 120);
+    if (!name) return toast('Type the name', true);
+    if (role === 'pm' && !regions.length) return toast('Pick the regions this PM looks after', true);
+    if (role === 'vendor' && !vendorName) return toast('Type the vendor company name', true);
+    if (notify && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(notify)) return toast('That email does not look right', true);
+    await setUser(u.email, { name, phone: clip(e.phone.value, 20), notify, role, regions, vendorName });
+    if (role === 'vendor') remember('vendors', vendorName);
+    d.close();
+  });
 }
 async function rmUser(em) {
   const u = userBy(em); if (!u || !confirm(`Remove the login ${loginId(u.email)} (${u.name})? They will not be able to sign in again. Tickets stay as they are.`)) return;
@@ -4453,7 +4486,7 @@ function usersSection() {
   return `<section class="card"><header><div><h2>Logins</h2><p>Each person signs in with a login ID and password. Super admins and project heads see all India; a PM sees the stores of their regions; a vendor sees only the jobs given to them.</p></div></header><div class="body" style="display:grid;gap:14px">
     ${rows.length ? `<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Name</th><th>Login ID</th><th>Role</th><th class="hide-s">Regions or company</th><th class="hide-s">Phone</th><th></th></tr></thead><tbody>${rows.map(u => `<tr${u.active === false ? ' class="off"' : ''}><td><b>${esc(u.name)}</b>${u.active === false ? ' <span class="chip">Switched off</span>' : ''}</td><td class="num">${esc(u.id || loginId(u.email))}</td><td>${esc(ROLE_NAMES[u.role] || u.role)}</td>
       <td class="hide-s">${u.role === 'pm' ? (can ? ZONES.map(z => `<label class="zchk"><input type="checkbox" data-uzone="${esc(u.email)}" value="${z}" ${(u.regions || []).includes(z) ? 'checked' : ''}>${z}</label>`).join('') : esc((u.regions || []).join(', '))) : u.role === 'vendor' ? esc(u.vendorName) : 'All India'}</td><td class="hide-s">${esc(u.phone || '')}</td>
-      <td class="r" style="white-space:nowrap">${can && u.email !== Cloud.me.email ? `<button class="btn sm" data-act="userToggle" data-email="${esc(u.email)}">${u.active === false ? 'Switch on' : 'Switch off'}</button><button class="btn ghost sm" data-act="userRm" data-email="${esc(u.email)}" aria-label="Remove ${esc(u.name)}">${icon('trash')}</button>` : ''}</td></tr>`).join('')}</tbody></table></div>` : '<p class="help">No logins yet. Create your own super admin login first.</p>'}
+      <td class="r" style="white-space:nowrap">${can ? `<button class="btn sm" data-act="userEdit" data-email="${esc(u.email)}">${icon('edit')}Edit</button>` : ''}${can && u.email !== Cloud.me.email ? `<button class="btn sm" data-act="userToggle" data-email="${esc(u.email)}">${u.active === false ? 'Switch on' : 'Switch off'}</button><button class="btn ghost sm" data-act="userRm" data-email="${esc(u.email)}" aria-label="Remove ${esc(u.name)}">${icon('trash')}</button>` : ''}</td></tr>`).join('')}</tbody></table></div>` : '<p class="help">No logins yet. Create your own super admin login first.</p>'}
     ${can ? `<form data-form="login" class="login-new"><h3 class="sec">Create a login</h3><div class="grid3">
       <label class="f">Name<input type="text" name="name" required maxlength="80" placeholder="Rahul Kumar"></label>
       <label class="f">Login ID <small>letters, digits, dot</small><input type="text" name="id" required maxlength="60" autocapitalize="none" spellcheck="false" placeholder="pm.north"></label>
@@ -6769,6 +6802,7 @@ const ACT = {
   rateRow: el => { const box = el.closest('.rates'), n = box.querySelectorAll('.rate-r').length; el.insertAdjacentHTML('beforebegin', `<div class="rate-r"><input type="text" name="ri${n}" maxlength="120" aria-label="Item ${n + 1}"><input type="number" name="rq${n}" min="0" step="any" aria-label="Quantity ${n + 1}"><input type="number" name="rr${n}" min="0" step="any" aria-label="Rate ${n + 1}"></div>`); },
   userToggle: el => { const u = userBy(el.dataset.email); if (u) setUser(u.email, { active: u.active === false }); },
   userRm: el => rmUser(el.dataset.email),
+  userEdit: el => editUser(el.dataset.email),
   notifyOn: () => { try { Notification.requestPermission().then(p => { toast(p === 'granted' ? 'Pop-ups switched on' : 'Pop-ups not allowed by the browser'); refresh(); }); } catch (e) { } },
   xlsReport: () => { const l = reportTickets(); downloadBlob(xlsxBlob(reportSheets(l)), `Ticket Desk report ${rf.zone || (isPM() ? Team.regions.join('-') : 'All India')} ${today()}.xlsx`); },
   pdfReport: () => savePdf(() => maintenancePdf(reportTickets())),
