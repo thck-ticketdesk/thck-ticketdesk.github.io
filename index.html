@@ -528,6 +528,62 @@ textarea.msg{width:100%;font:inherit;font-size:.9rem}
 label.inl{display:inline-flex;align-items:center;gap:6px;font-size:.85rem}
 label.inl input{width:auto}
 .linkish{background:none;border:0;padding:0;color:var(--brand,#1f4c8c);text-decoration:underline;cursor:pointer;font:inherit}
+/* store audit: the RetailFM checklist look */
+.audit{--au-ink:#16212E;--au-soft:#4B5C6B;--au-card:#fff;--au-line:#DCE3E8;--au-line-soft:#EAEFF2;--au-brand:#0E4D64;--au-brand-soft:#E4EEF1;--au-ok:#1E8E5A;--au-ok-bg:#E6F4EC;--au-warn:#B4740E;--au-warn-bg:#FBF0DD;--au-crit:#B3261E;--au-crit-bg:#FBE7E5;--au-na:#8A97A0;--au-na-bg:#EEF1F3;
+  max-width:760px;margin:0 auto;display:grid;gap:12px;color:var(--au-ink)}
+.au-top{position:sticky;top:0;z-index:5;display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--au-brand);color:#fff;border-radius:14px;padding:12px 16px}
+.au-top h2{margin:0;font-size:17px}.au-top p{margin:2px 0 0;font-size:12.5px;opacity:.85}
+.au-mini{display:flex;align-items:center;gap:8px}.au-mini b{font-size:15px}
+.au-ring{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;position:relative}
+.au-ring::after{content:'';position:absolute;inset:5px;border-radius:50%;background:var(--au-brand)}
+.au-ring.big{width:104px;height:104px}.au-ring.big::after{inset:11px;background:var(--au-card)}
+.au-ring span{position:relative;z-index:1;font-weight:700;font-size:24px}
+.au-restored{margin:0;font-size:12.5px;color:var(--au-soft)}
+.au-card{background:var(--au-card);border:1px solid var(--au-line);border-radius:14px;padding:16px;display:grid;gap:12px;box-shadow:0 1px 2px rgba(15,30,40,.06),0 4px 14px rgba(15,30,40,.05)}
+.au-meta{grid-template-columns:1fr 1fr}.au-meta .au-storeinfo{grid-column:1/-1;margin:0;font-size:12.5px;color:var(--au-soft)}
+@media (max-width:600px){.au-meta{grid-template-columns:1fr}}
+.au-cat{background:var(--au-card);border:1px solid var(--au-line);border-radius:14px;overflow:hidden}
+.au-head{all:unset;box-sizing:border-box;width:100%;display:flex;align-items:center;gap:12px;padding:14px 16px;cursor:pointer}
+.au-head:focus-visible{outline:2px solid var(--au-brand);outline-offset:-2px}
+.au-ic{font-size:20px;width:28px;text-align:center}.au-hn{flex:1;display:grid}.au-hn b{font-size:15px}.au-hn small{color:var(--au-soft);font-size:12.5px}
+.au-pill{min-width:44px;text-align:center;font-size:12.5px;font-weight:700;padding:3px 8px;border-radius:999px;background:var(--au-na-bg);color:var(--au-na);display:inline-block}
+.au-pill.ok{background:var(--au-ok-bg);color:var(--au-ok)}.au-pill.warn{background:var(--au-warn-bg);color:var(--au-warn)}.au-pill.crit{background:var(--au-crit-bg);color:var(--au-crit)}
+.au-chev .i{transition:transform .2s}.au-cat.open .au-chev .i{transform:rotate(180deg)}
+.au-body{border-top:1px solid var(--au-line-soft)}
+.au-item{padding:14px 16px;border-bottom:1px solid var(--au-line-soft);display:grid;gap:10px}.au-item:last-child{border-bottom:0}
+.au-label{font-weight:600;font-size:14.5px}
+.au-seg{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.au-seg button{border:1px solid var(--au-line);background:var(--au-card);border-radius:10px;padding:9px 4px;font:inherit;font-weight:700;font-size:13px;color:var(--au-soft);cursor:pointer;min-height:40px}
+.au-seg button.on.ok{background:var(--au-ok-bg);border-color:var(--au-ok);color:var(--au-ok)}
+.au-seg button.on.attention{background:var(--au-warn-bg);border-color:var(--au-warn);color:var(--au-warn)}
+.au-seg button.on.critical{background:var(--au-crit-bg);border-color:var(--au-crit);color:var(--au-crit)}
+.au-seg button.on.na{background:var(--au-na-bg);border-color:var(--au-na);color:var(--au-ink)}
+.au-tools{display:flex;gap:8px;flex-wrap:wrap}
+.au-tb{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--au-line);background:var(--au-card);border-radius:8px;padding:6px 10px;font:inherit;font-size:13px;font-weight:600;color:var(--au-soft);cursor:pointer}
+.au-tb .i{width:15px;height:15px}
+.au-note{display:none}.au-note.open{display:block}.au-note textarea{width:100%;min-height:64px}
+.au-strip{display:flex;gap:8px;flex-wrap:wrap}.au-ph{position:relative}.au-ph img{width:84px;height:64px;object-fit:cover;border-radius:8px;border:1px solid var(--au-line)}
+.au-ph button{position:absolute;top:-6px;right:-6px;width:22px;height:22px;border-radius:50%;border:0;background:var(--au-crit);color:#fff;font-weight:700;cursor:pointer;line-height:1}
+.au-temp{display:flex;align-items:end;gap:12px;flex-wrap:wrap}.au-temp label{display:grid;gap:4px;font-size:12.5px;color:var(--au-soft)}.au-temp input{width:120px}
+.au-chip{font-size:12.5px;font-weight:700;padding:6px 10px;border-radius:999px;background:var(--au-na-bg);color:var(--au-na)}
+.au-chip.ok{background:var(--au-ok-bg);color:var(--au-ok)}.au-chip.attention{background:var(--au-warn-bg);color:var(--au-warn)}.au-chip.critical{background:var(--au-crit-bg);color:var(--au-crit)}
+.au-target{font-size:12.5px;color:var(--au-soft)}
+.au-sum-top{display:flex;align-items:center;gap:18px}
+.au-kicker{font-size:11px;letter-spacing:.08em;color:var(--au-soft);font-weight:700}
+.au-verdict{font-size:17px;font-weight:700}.au-verdict.ok{color:var(--au-ok)}.au-verdict.warn{color:var(--au-warn)}.au-verdict.crit{color:var(--au-crit)}
+.au-detail{font-size:13px;color:var(--au-soft)}.au-crit{font-size:13px;font-weight:700;color:var(--au-crit)}
+.au-bars{display:grid;gap:8px}.au-bar{display:grid;grid-template-columns:minmax(0,1.4fr) 2fr 44px;align-items:center;gap:10px;font-size:13px}
+.au-bar i{height:8px;border-radius:4px;background:var(--au-line-soft);overflow:hidden}.au-bar i b{display:block;height:100%;border-radius:4px;background:var(--au-na)}
+.au-bar i b.ok{background:var(--au-ok)}.au-bar i b.warn{background:var(--au-warn)}.au-bar i b.crit{background:var(--au-crit)}
+.au-bar em{font-style:normal;font-weight:700;text-align:right}.au-bar em.ok{color:var(--au-ok)}.au-bar em.warn{color:var(--au-warn)}.au-bar em.crit{color:var(--au-crit)}.au-bar em.na{color:var(--au-na)}
+.au-ack{display:flex;gap:10px;align-items:flex-start;font-size:13.5px}.au-ack input{margin-top:3px}
+.au-actions{display:grid;grid-template-columns:1fr 1fr 1.4fr;gap:8px}
+.au-foot{margin:0 0 20px;text-align:center;font-size:12.5px;color:var(--au-soft)}
+/* bulk delete */
+.bk-list{display:grid;gap:4px;max-height:520px;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:6px}
+.bk-row{display:flex;gap:10px;align-items:flex-start;padding:8px;border-radius:8px;cursor:pointer}.bk-row.on{background:#fbe7e5}.bk-row input{margin-top:3px}
+.danger-zone{border-color:#e7b8b8}
+.settings>*{min-width:0}.settings .card{min-width:0;overflow:hidden}
 
 </style>
 </head>
@@ -4231,7 +4287,7 @@ function fireDataSection() {
   let b = {}; try { b = JSON.parse((Cloud.meta.settings.backup || {}).json || '{}'); } catch (e) { }
   return `<section class="card"><header><div><h2>Your data</h2><p>Everything is kept in the Firebase project <b>${esc(Cloud.cfg.firebase.projectId)}</b>, next to SiteLine but in its own collections (td_tickets, td_stores and others). Photos are in Storage under ticketdesk.</p></div></header><div class="body" style="display:grid;gap:12px">
     <div class="banner">Changes reach everyone within seconds. A full backup goes to Storage every week and is kept for six months. Last backup: <b>${b.last ? fmtDate(b.last) + (b.by ? ' by ' + esc(ownerName(b.by)) : '') : 'not yet'}</b>.</div>
-    <div class="btn-row"><button class="btn" data-act="backupNow">Back up now</button><button class="btn" data-act="showBackups">See backups</button><button class="btn" data-act="csv">${icon('down')}Export tickets to Excel</button>
+    <div class="btn-row"><button class="btn" data-act="backupNow">Back up now</button><button class="btn" data-act="showBackups">See backups</button>${isSuper() ? `<a class="btn danger" href="#bulk">${icon('trash')}Bulk delete</a>` : ''}<button class="btn" data-act="csv">${icon('down')}Export tickets to Excel</button>
       ${isAdmin() ? `<button class="btn" data-act="restore">${icon('up')}Restore from a backup file</button><input type="file" id="restoreFile" accept=".json,application/json" hidden>` : ''}${installEvt ? `<button class="btn" data-act="install">Install as a desktop app</button>` : ''}</div>
     <p class="help">${S.stores.length} stores, ${S.requests.length} requests and ${S.tickets.length} tickets. Signed in as ${esc(Cloud.me.name || 'desk user')}.</p></div></section>`;
 }
@@ -4587,9 +4643,11 @@ function xlsxBlob(sheets) {
 function downloadBlob(blob, name) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }
 
 /* ---------- reports ---------- */
-const rf = { zone: '', from: '', to: '', store: '' };
+const rf = { zone: '', brand: '', from: '', to: '', store: '' };
+const brandOf = t => { const st = storeOf(t); return st ? st.brand || '' : ''; };
+function reportVisits() { return visitList().filter(r => { const d = r.visit.meta ? r.visit.meta.date : r.at, st = storeByCode(r.store) || {}; return (!rf.zone || zoneOfCode(r.store) === rf.zone) && (!rf.brand || st.brand === rf.brand) && (!rf.from || d >= rf.from) && (!rf.to || d <= rf.to) && (!rf.store || r.store === rf.store || r.site === rf.store); }); }
 function reportTickets() {
-  return S.tickets.filter(t => !t.cancelled && (!rf.zone || zoneOf(t) === rf.zone) && (!rf.from || t.raisedAt >= rf.from) && (!rf.to || t.raisedAt <= rf.to) && (!rf.store || t.store === rf.store || t.site === rf.store));
+  return S.tickets.filter(t => !t.cancelled && (!rf.zone || zoneOf(t) === rf.zone) && (!rf.brand || brandOf(t) === rf.brand) && (!rf.from || t.raisedAt >= rf.from) && (!rf.to || t.raisedAt <= rf.to) && (!rf.store || t.store === rf.store || t.site === rf.store));
 }
 const spend = t => t.final ?? t.approved ?? t.quote ?? null;
 const avg1 = l => l.length ? Math.round(sum(l) / l.length * 10) / 10 : null;
@@ -4600,27 +4658,29 @@ function groupRows(list, keyFn, label) {
 }
 const GROUP_HEAD = ['Tickets', 'Open', 'Closed', 'Avg days to close', 'Closed in time %', 'Late now', 'Spend'];
 function reportSheets(list) {
-  const tk = [['Ticket', 'Raised', 'Store code', 'Store', 'Region', 'Category', 'Problem', 'Vendor', 'Status', 'Closed on', 'Days taken', 'Days over plan', 'Rate quoted', 'Rate approved', 'Final amount', 'Raised by']]
-    .concat(list.map(t => [t.id, t.raisedAt, t.store || '', t.site, zoneOf(t), t.category, t.title, t.vendor, stageBy(cur(t).stage).name, closedAt(t) || '', age(t), overallLapse(t), t.quote ?? '', t.approved ?? '', t.final ?? '', t.by || '']));
+  const tk = [['Ticket', 'Raised', 'Store code', 'Store', 'Brand', 'Region', 'Category', 'Problem', 'Vendor', 'Status', 'Closed on', 'Days taken', 'Days over plan', 'Rate quoted', 'Rate approved', 'Final amount', 'Raised by']]
+    .concat(list.map(t => [t.id, t.raisedAt, t.store || '', t.site, brandOf(t), zoneOf(t), t.category, t.title, t.vendor, stageBy(cur(t).stage).name, closedAt(t) || '', age(t), overallLapse(t), t.quote ?? '', t.approved ?? '', t.final ?? '', t.by || '']));
   const stg = [['Step', 'Times reached', 'Avg days taken', 'Late times']].concat(S.stages.slice(1).map((s, i) => { const l = []; list.forEach(t => steps(t).forEach(x => { if (x.to === s.id) l.push(x); })); return [s.name, l.length, avg1(l.map(x => x.took)), l.filter(x => x.lapse > 0).length]; }));
-  return [{ name: 'Tickets', rows: tk }, { name: 'TAT by region', rows: [['Region'].concat(GROUP_HEAD)].concat(groupRows(list, zoneOf)) }, { name: 'By store', rows: [['Store'].concat(GROUP_HEAD)].concat(groupRows(list, t => t.site)) },
-    { name: 'By category', rows: [['Category'].concat(GROUP_HEAD)].concat(groupRows(list, t => t.category)) }, { name: 'By vendor', rows: [['Vendor'].concat(GROUP_HEAD)].concat(groupRows(list, t => t.vendor)) }, { name: 'TAT by step', rows: stg }];
+  return [{ name: 'Tickets', rows: tk }, { name: 'TAT by region', rows: [['Region'].concat(GROUP_HEAD)].concat(groupRows(list, zoneOf)) }, { name: 'By brand', rows: [['Brand'].concat(GROUP_HEAD)].concat(groupRows(list, brandOf)) }, { name: 'By store', rows: [['Store'].concat(GROUP_HEAD)].concat(groupRows(list, t => t.site)) },
+    { name: 'By category', rows: [['Category'].concat(GROUP_HEAD)].concat(groupRows(list, t => t.category)) }, { name: 'By vendor', rows: [['Vendor'].concat(GROUP_HEAD)].concat(groupRows(list, t => t.vendor)) }, { name: 'TAT by step', rows: stg }, { name: 'Store visits', rows: visitSheet(reportVisits()) }];
 }
 function viewReports() {
   const list = reportTickets(), zones = isPM() ? Team.regions : ZONES, money = n => n == null ? '' : fmtMoney(n);
   const tbl = (head, rows) => `<div class="tbl-wrap"><table class="tbl"><thead><tr>${head.map((h, i) => `<th${i ? ' class="r"' : ''}>${h}</th>`).join('')}</tr></thead><tbody>${rows.slice(0, 12).map(r => `<tr>${r.map((v, i) => `<td${i ? ' class="r num"' : ''}>${i === 7 ? money(v) : esc(v ?? '')}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
-  const visits = S.requests.filter(r => r.visit).sort((a, b) => b.at.localeCompare(a.at)).slice(0, 20);
+  const visits = reportVisits().slice(0, 30);
   return `<div class="settings wide-set">
   <section class="card"><header><div><h2>Reports</h2><p>${list.length} tickets${rf.zone ? ' in ' + rf.zone : isPM() ? ' in ' + Team.regions.join(', ') : ', all India'}${rf.from || rf.to ? `, raised ${rf.from ? 'from ' + fmtDate(rf.from) : ''}${rf.to ? ' to ' + fmtDate(rf.to) : ''}` : ''}.</p></div></header><div class="body" style="display:grid;gap:12px">
     <div class="filters" style="margin:0"><select data-rf="zone" aria-label="Region">${opts(zones, rf.zone, isPM() ? 'All my regions' : 'All India')}</select>
+      <select data-rf="brand" aria-label="Brand">${opts(brandList(), rf.brand, 'All brands')}</select>
       <label class="inl">From <input type="date" data-rf="from" value="${esc(rf.from)}"></label><label class="inl">To <input type="date" data-rf="to" value="${esc(rf.to)}"></label>
       <input type="text" list="dl-rstores" data-rf="store" value="${esc(rf.store)}" placeholder="Any store" aria-label="Store">${dlist('dl-rstores', S.stores.map(s => s.name))}</div>
     <div class="btn-row"><button class="btn primary" data-act="xlsReport">${icon('down')}Excel: all reports</button><button class="btn" data-act="pdfReport">${icon('down')}Maintenance report PDF</button></div>
-    <p class="help">The Excel file has sheets for tickets, TAT by region, store, category, vendor and step.</p></div></section>
+    <p class="help">The Excel file has sheets for tickets, TAT by region, brand, store, category, vendor and step, and the store visits.</p></div></section>
   <section class="card"><header><div><h2>TAT and spend by region</h2></div></header><div class="body">${tbl(['Region'].concat(GROUP_HEAD), groupRows(list, zoneOf))}</div></section>
+  <section class="card"><header><div><h2>TAT and spend by brand</h2></div></header><div class="body">${tbl(['Brand'].concat(GROUP_HEAD), groupRows(list, brandOf))}</div></section>
   <section class="card"><header><div><h2>Top stores by spend</h2></div></header><div class="body">${tbl(['Store'].concat(GROUP_HEAD), groupRows(list, t => t.site))}</div></section>
   <section class="card"><header><div><h2>Spend by category</h2></div></header><div class="body">${tbl(['Category'].concat(GROUP_HEAD), groupRows(list, t => t.category))}</div></section>
-  <section class="card"><header><div><h2>Store visit reports</h2><p>${visits.length ? 'Latest visits. Open one to see its snags.' : 'No visits yet.'}</p></div><div class="tools"><a class="btn" href="#visit">${icon('plus')}New store visit</a></div></header>${visits.length ? `<div class="items">${visits.map(r => `<div class="item"><a href="#request/${encodeURIComponent(r.id)}"><b>${esc(r.site)}</b><span class="sub">${fmtDate(r.at)}, ${esc(r.visit.by || '')}, ${reqItems(r).length} snags</span></a><div class="r"><button class="btn sm" data-act="visitPdf" data-id="${esc(r.id)}">${icon('down')}PDF</button></div></div>`).join('')}</div>` : ''}</section></div>`;
+  <section class="card"><header><div><h2>Store visit reports</h2><p>${visits.length ? 'Latest store audits with their score. Open one to see the tickets it raised.' : 'No visits yet.'}</p></div><div class="tools"><a class="btn" href="#visit">${icon('plus')}New store visit</a></div></header>${visits.length ? `<div class="items">${visits.map(r => `<div class="item"><a href="#request/${encodeURIComponent(r.id)}"><b>${esc(r.site)}${r.visit.score ? ` <span class="au-pill ${auClass(r.visit.score.pct)}">${r.visit.score.pct}%</span>` : ''}</b><span class="sub">${fmtDate(r.visit.meta ? r.visit.meta.date : r.at)}, ${esc(r.visit.meta ? r.visit.meta.type + ', ' + r.visit.meta.pm : r.visit.by || '')}${r.visit.meta && r.visit.meta.brand ? ', ' + esc(r.visit.meta.brand) : ''}, ${reqItems(r).length} tickets</span></a><div class="r"><button class="btn sm" data-act="visitPdf" data-id="${esc(r.id)}">${icon('down')}PDF</button></div></div>`).join('')}</div>` : ''}</section></div>`;
 }
 async function maintenancePdf(list) {
   const P = await pdfLib(), doc = new P.jsPDF({ orientation: 'landscape' }), money = n => n == null ? '' : rs(n);
@@ -4632,39 +4692,8 @@ async function maintenancePdf(list) {
   return { doc, name: `Maintenance report ${today()}.pdf` };
 }
 
-/* ---------- store visit report: walk the store on a phone, note each area, problems become snags ---------- */
-let visitDraft = null;
-function viewVisit() {
-  const mine = S.stores.slice().sort((a, b) => a.name.localeCompare(b.name));
-  if (!visitDraft) visitDraft = { store: '', date: today(), items: S.categories.concat('General upkeep').map(a => ({ area: a, status: '', note: '', files: [] })) };
-  const d = visitDraft;
-  return `<div class="settings visit">
-  <section class="card"><header><div><h2>Store visit report</h2><p>Go through each area. Anything that needs work becomes a snag with its own vendor and status, under one request for the visit.</p></div></header><div class="body" style="display:grid;gap:12px">
-    <form data-form="visit" id="visitForm"><div class="grid2"><label class="f">Store<input type="text" name="store" list="dl-vstores" required value="${esc(d.store)}" placeholder="Type to search" autocomplete="off"></label><label class="f">Visit date<input type="date" name="date" value="${esc(d.date)}" max="${today()}" required></label></div>${dlist('dl-vstores', mine.map(s => s.name))}
-    <div class="vitems">${d.items.map((it, i) => `<div class="vitem" data-i="${i}"><div class="vtop"><b>${esc(it.area)}</b><div class="seg3">${[['ok', 'OK'], ['issue', 'Needs work'], ['na', 'N/A']].map(([v, l]) => `<label class="${it.status === v ? 'on ' + v : ''}"><input type="radio" name="s${i}" value="${v}" ${it.status === v ? 'checked' : ''}>${l}</label>`).join('')}</div></div>
-      <div class="vbody"${it.status === 'issue' ? '' : ' hidden'}><input type="text" name="n${i}" value="${esc(it.note)}" maxlength="140" placeholder="What needs fixing"><label class="btn sm">${icon('camera')}<span data-vcount="${i}">${it.files.length ? it.files.length + ' photos' : 'Photos'}</span><input type="file" accept="image/*" multiple hidden data-vfile="${i}"></label></div></div>`).join('')}</div>
-    <label class="f">Overall remarks<textarea name="remarks" maxlength="1000">${esc(d.remarks || '')}</textarea></label>
-    <div class="btn-row"><button class="btn primary">Save visit report</button><button type="button" class="btn" data-act="visitReset">Start again</button></div></form></div></section></div>`;
-}
-async function saveVisit(f) {
-  const d = visitDraft, st = S.stores.find(s => s.name === f.elements.store.value.trim());
-  if (!st) return toast('Pick a store from the list', true);
-  d.date = f.elements.date.value; d.remarks = clip(f.elements.remarks.value, 1000);
-  const issues = d.items.filter(i => i.status === 'issue');
-  if (!d.items.some(i => i.status)) return toast('Mark at least one area', true);
-  const b = f.querySelector('button.primary'); b.disabled = true; b.textContent = 'Saving…';
-  try {
-    await ensureIds('req', 1); if (issues.length) await ensureIds('tkt', issues.length);
-    const r = addRequest({ title: `Store visit: ${st.name}`, site: st.name, by: Cloud.me ? Cloud.me.name : '', at: d.date, desc: d.remarks });
-    r.store = st.code; r.visit = { date: d.date, by: Cloud.me ? Cloud.me.name || '' : '', items: d.items.map(i => ({ area: i.area, status: i.status, note: clip(i.note, 140) })), remarks: d.remarks };
-    for (const it of issues) {
-      const t = addTicket({ title: clip(it.note, 140) || `${it.area} needs work`, site: st.name, store: st.code, category: S.categories.includes(it.area) ? it.area : '', by: r.visit.by, raisedAt: d.date, req: r.id, ref: 'Store visit ' + fmtDate(d.date) });
-      if (it.files.length) await addPhotosTo(t, it.files, 'Store visit');
-    }
-    visitDraft = null; save(); toast(`Visit saved with ${issues.length} ${issues.length === 1 ? 'snag' : 'snags'}`); location.hash = '#request/' + encodeURIComponent(r.id);
-  } catch (e) { b.disabled = false; b.textContent = 'Save visit report'; toast('Not saved: ' + e.message, true); }
-}
-async function visitPdf(r) {
+/* ---------- older store visit reports (before the audit checklist) ---------- */
+async function oldVisitPdf(r) {
   const P = await pdfLib(), doc = new P.jsPDF(), v = r.visit || { items: [] };
   let y = pdfHead(doc, 'Store visit report', fmtDate(r.at));
   y = pdfKV(doc, P, y, [['Store', r.site + (r.store ? ' (' + r.store + ')' : '')], ['Region', zoneOfCode(r.store)], ['Visited by', v.by], ['Date', fmtDate(v.date || r.at)], ['Remarks', v.remarks]]);
@@ -4683,7 +4712,7 @@ function storeAddForm() {
   const zones = isPM() ? Team.regions : ZONES;
   return `<section class="card"><header><div><h2>Add a store</h2><p>Its QR code is ready as soon as it is saved.</p></div></header><div class="body">
     <form data-form="storeAdd" class="grid3"><label class="f">Store code<input type="text" name="code" required maxlength="40" placeholder="S201"></label><label class="f">Store name<input type="text" name="name" required maxlength="80"></label><label class="f">City<input type="text" name="city" maxlength="60"></label>
-      <label class="f">Region<select name="zone" required>${opts(zones, zones.length === 1 ? zones[0] : '', 'Pick one')}</select></label><label class="f">Store manager<input type="text" name="manager" maxlength="80"></label><label class="f">Phone<input type="tel" name="phone" maxlength="40"></label>
+      <label class="f">Region<select name="zone" required>${opts(zones, zones.length === 1 ? zones[0] : '', 'Pick one')}</select></label><label class="f">Brand<select name="brand">${opts(brandList(), '', 'Pick one')}</select></label><label class="f">Store manager<input type="text" name="manager" maxlength="80"></label><label class="f">Phone<input type="tel" name="phone" maxlength="40"></label>
       <div class="btn-row span3"><button class="btn primary">${icon('plus')}Add store</button></div></form></div></section>`;
 }
 function zoneTools() {
@@ -4693,18 +4722,449 @@ function zoneTools() {
   return `<div class="banner${missing ? ' warn' : ''}"><b>Regions:</b> ${ZONES.map(z => `${z} ${count(z)}${pmNames(z) ? ' (' + esc(pmNames(z)) + ')' : ', no PM yet'}`).join(' · ')}${missing ? `. <b>${missing} stores have no region.</b> ${can ? `<button class="btn sm" data-act="zoneFill">Fill ${can} from their city</button>` : ''} <button class="btn sm" data-sf-missing="1" data-act="zoneMissing">Show them</button>` : ''}</div>`;
 }
 
+/* ---------- store visit: the Store Maintenance Audit (same checklist, scoring and PDF as the RetailFM audit form) ---------- */
+const AUDIT = [
+  { id: 'lighting', name: 'Lighting', icon: '💡', cat: 'Electrical', items: [
+    { id: 'l1', label: 'Sales-floor & aisle lights functioning (flicker-free, all tubes / lamps working)' },
+    { id: 'l2', label: 'Entrance, facade & signage lighting working after dark' },
+    { id: 'l3', label: 'Fitting / trial room lighting adequate and functional' },
+    { id: 'l4', label: 'Backroom, storeroom & staff area lighting functional' },
+    { id: 'l5', label: 'Emergency / exit lighting operational and clearly visible' },
+    { id: 'l6', label: 'Wiring concealed, light fittings secure, ballasts / drivers working properly' }] },
+  { id: 'signage', name: 'Signage', icon: '🪧', cat: 'Electrical', items: [
+    { id: 's1', label: 'Storefront / facade signage intact, illuminated, all letters working' },
+    { id: 's2', label: 'Brand logo signage clean, free of dust, grime or fading' },
+    { id: 's3', label: 'Directional & department signage legible and properly mounted' },
+    { id: 's4', label: 'Promotional / price signage current and correctly displayed' },
+    { id: 's5', label: 'Washroom, exit & statutory signage present and visible' }] },
+  { id: 'fixtures', name: 'Fixtures', icon: '🗄️', cat: 'Civil and carpentry', items: [
+    { id: 'f1', label: 'Wall fixtures (bays, shelves, panels) secure, aligned and undamaged' },
+    { id: 'f2', label: 'Floor fixtures (gondolas, tables, mid-floor units) stable, levelled and undamaged' },
+    { id: 'f3', label: 'Fixture paint & laminate condition (chipping, peeling, scratches, lifting edges)' },
+    { id: 'f4', label: 'Fittings intact (hooks, rails, brackets, glass shelves, locks, hinges, castors)' },
+    { id: 'f5', label: 'Fixture adjustments required (levelling, shelf height, alignment, loose joints)' },
+    { id: 'f6', label: 'Fixtures clean, dust-free and free of stains or tape marks' },
+    { id: 'f7', label: 'Fixtures due for change or replacement' },
+    { id: 'f8', label: 'Fixture lighting working (LED strips, spotlights, back-lit panels inside fixtures)' },
+    { id: 'f9', label: 'Seating / bench / pouffe / couch condition' },
+    { id: 'f10', label: 'Upholstery condition and need for change of upholstery' }] },
+  { id: 'civil', name: 'Civil Observations', icon: '🧱', cat: 'Civil and carpentry', items: [
+    { id: 'c1', label: 'Wall paint condition (fading, stains, patches, touch-up or repaint required)' },
+    { id: 'c2', label: 'Wall cracks and repair requirement' },
+    { id: 'c3', label: 'Breakage on walls (chipped corners, holes, dents)' },
+    { id: 'c4', label: 'Ceiling condition (false ceiling panels, gypsum, seepage marks)' },
+    { id: 'c5', label: 'Ceiling partitions condition' },
+    { id: 'c6', label: 'Trial room partitions (panels, joints, doors, alignment)' },
+    { id: 'c7', label: 'Retail partitions (panels, joints, finish, alignment)' },
+    { id: 'c8', label: 'Wooden flooring condition (scratches, gaps, lifting, polish)' },
+    { id: 'c9', label: 'Tile condition (cracks, chipping, loose tiles) and repair requirement' }] },
+  { id: 'safety', name: 'Safety & Security', icon: '🧯', cat: 'Fire and safety', items: [
+    { id: 'sf1', label: 'Fire extinguishers present, charged, tagged, within inspection date' },
+    { id: 'sf2', label: 'Fire alarm / smoke detectors functional and tested' },
+    { id: 'sf3', label: 'Emergency exits unobstructed, doors operate freely' },
+    { id: 'sf4', label: 'CCTV cameras operational, covering all critical zones' },
+    { id: 'sf5', label: 'First-aid kit stocked and accessible' },
+    { id: 'sf6', label: 'Security alarm / EAS system functioning at entry-exit' },
+    { id: 'sf7', label: 'Flooring free of trip hazards, cracks or loose tiles' }] },
+  { id: 'ac', name: 'Air Conditioning & Temperature', icon: '❄️', cat: 'Air conditioning', items: [
+    { id: 't1', label: 'Sales floor temperature', type: 'temp', unit: '°C', min: 22, max: 26, margin: 2 },
+    { id: 'ac1', label: 'AC units cooling effectively, running quietly and leak-free' },
+    { id: 'ac2', label: 'Air filters clean and serviced as per schedule' },
+    { id: 'ac3', label: 'Thermostats functioning and set to approved standard' },
+    { id: 'ac4', label: 'Ventilation / exhaust fans working in washrooms & back areas' }] },
+  { id: 'stock', name: 'Stock Room / Backroom Conditions', icon: '📦', cat: 'Civil and carpentry', items: [
+    { id: 'st_t1', label: 'Stock room temperature', type: 'temp', unit: '°C', min: 15, max: 28, margin: 3 },
+    { id: 'st_h1', label: 'Stock room humidity', type: 'temp', unit: '%', min: 0, max: 65, margin: 8 },
+    { id: 'st1', label: 'Shelving / racking organised, not overloaded or damaged' },
+    { id: 'st2', label: 'Stock room dry, free of water leakage, dampness and mould' },
+    { id: 'st3', label: 'Stock room pest-free (droppings, damage, infestation signs)' },
+    { id: 'st4', label: 'Walkways and fire exits in stockroom kept clear' },
+    { id: 'st5', label: 'Stock rotation (FIFO) being followed' },
+    { id: 'st6', label: 'Stockroom lighting adequate and functional' }] },
+  { id: 'audio', name: 'Audio / Speakers & PA', icon: '🔊', cat: 'IT and network', items: [
+    { id: 'a1', label: 'In-store music playing at correct volume and clear sound' },
+    { id: 'a2', label: 'All speaker zones functioning, every speaker audible' },
+    { id: 'a3', label: 'Public announcement (PA) / paging system clear and audible' },
+    { id: 'a4', label: 'Speaker wiring and mounts secure and undamaged' }] },
+  { id: 'services', name: 'Services, Housekeeping & Amenities', icon: '🧹', cat: 'Housekeeping', items: [
+    { id: 'h1', label: 'Washrooms clean, functional and adequately stocked' },
+    { id: 'h2', label: 'Trial rooms clean, mirrors intact, locks/curtains functional' },
+    { id: 'h3', label: 'Billing counters & POS equipment fully operational' },
+    { id: 'h4', label: 'Trolleys / baskets clean, sufficient in number' },
+    { id: 'h5', label: 'Waste bins available, not overflowing' },
+    { id: 'h6', label: 'General cleanliness of floors, shelves & displays' },
+    { id: 'h7', label: 'Staff grooming & uniform standards in line with policy' }] }
+];
+const AU_TYPES = ['Routine', 'Follow-up', 'Pre-launch', 'Complaint-triggered'];
+const AU_LABEL = { ok: 'OK', attention: 'Attention', critical: 'Critical', na: 'N/A' };
+const AU_POINTS = { ok: 1, attention: 0.5, critical: 0 };
+const AU_KEY = 'td_audit_draft_v1';
+const auItem = id => { for (const c of AUDIT) for (const it of c.items) if (it.id === id) return { cat: c, it }; return null; };
+
+function gradeTemp(it, raw) {
+  if (raw === '' || raw == null || isNaN(raw)) return null;
+  const v = parseFloat(raw);
+  if (v >= it.min && v <= it.max) return 'ok';
+  if (v >= it.min - it.margin && v <= it.max + it.margin) return 'attention';
+  return 'critical';
+}
+const auStatus = (it, s) => !s ? null : it.type === 'temp' ? gradeTemp(it, s.value) : s.status || null;
+function auCatScore(cat, items) {
+  let earned = 0, possible = 0, graded = 0;
+  cat.items.forEach(it => { const st = auStatus(it, items[it.id]); if (st) graded++; if (!st || st === 'na') return; possible++; earned += AU_POINTS[st]; });
+  return { earned, possible, graded, total: cat.items.length, pct: possible ? Math.round(earned / possible * 100) : null };
+}
+function auOverall(items) {
+  let earned = 0, possible = 0, graded = 0, total = 0, crit = 0;
+  AUDIT.forEach(c => c.items.forEach(it => { total++; const st = auStatus(it, items[it.id]); if (!st || st === 'na') return; possible++; graded++; earned += AU_POINTS[st]; if (st === 'critical') crit++; }));
+  return { pct: possible ? Math.round(earned / possible * 100) : 0, graded, total, crit };
+}
+const auClass = p => p == null ? 'na' : p >= 85 ? 'ok' : p >= 60 ? 'warn' : 'crit';
+const auVerdict = o => !o.graded ? 'Not started' : o.pct >= 85 ? 'Store in good standing' : o.pct >= 60 ? 'Attention needed' : 'Immediate action required';
+
+/* the draft lives on this device until it is saved to Ticket Desk */
+let audit = null;
+function auFresh() {
+  const items = {}; AUDIT.forEach(c => c.items.forEach(it => { items[it.id] = it.type === 'temp' ? { value: '', note: '', photos: [] } : { status: null, note: '', photos: [] }; }));
+  return { meta: { store: '', code: '', loc: '', brand: '', date: today(), type: 'Routine', pm: Cloud.me ? Cloud.me.name || '' : '', sm: '' }, critical: '', remarks: '', ack: false, raise: true, open: 'lighting', items };
+}
+function auLoad() {
+  if (audit) return audit;
+  audit = auFresh();
+  try { const p = JSON.parse(localStorage.getItem(AU_KEY) || 'null'); if (p && p.items) { const it = audit.items; Object.assign(audit, p); audit.items = Object.assign(it, p.items); audit.restored = true; } } catch (e) { }
+  return audit;
+}
+let auTimer = null;
+function auSave() { clearTimeout(auTimer); auTimer = setTimeout(() => { try { const c = Object.assign({}, audit); delete c.restored; localStorage.setItem(AU_KEY, JSON.stringify(c)); } catch (e) { /* photos too big for this device: keep working in memory */ } }, 350); }
+function auClear() { try { localStorage.removeItem(AU_KEY); } catch (e) { } audit = null; }
+
+/* pictures shrunk to 1000 px wide, as in the audit form, so a phone keeps a whole visit */
+function auShrink(file) {
+  return new Promise((ok, no) => {
+    const r = new FileReader(); r.onerror = () => no(new Error('read failed'));
+    r.onload = () => { const im = new Image(); im.onerror = () => no(new Error('not a picture')); im.onload = () => { const k = Math.min(1, 1000 / im.width), c = document.createElement('canvas'); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); ok(c.toDataURL('image/jpeg', 0.72)); }; im.src = r.result; };
+    r.readAsDataURL(file);
+  });
+}
+function auBlob(dataUrl, name) { const [h, b] = dataUrl.split(','), bin = atob(b), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return new File([u], name, { type: (h.match(/:(.*?);/) || [])[1] || 'image/jpeg' }); }
+
+function auRing(pct, big) { const p = pct || 0, c = `var(--au-${auClass(pct)})`; return `<div class="au-ring${big ? ' big' : ''}" style="background:conic-gradient(${c} ${p * 3.6}deg, var(--au-line-soft) ${p * 3.6}deg)"><span>${big ? p + '%' : ''}</span></div>`; }
+function auItemHTML(it, s) {
+  const tools = `<div class="au-tools"><button type="button" class="au-tb" data-au="note" data-id="${it.id}">${icon('note')}Note</button><label class="au-tb">${icon('camera')}Photo${s.photos.length ? ' (' + s.photos.length + ')' : ''}<input type="file" accept="image/*" multiple hidden data-auphoto="${it.id}"></label></div>
+    <div class="au-note${s.note || s.noteOpen ? ' open' : ''}"><textarea data-aunote="${it.id}" placeholder="Add a note..." maxlength="500">${esc(s.note || '')}</textarea></div>
+    ${s.photos.length ? `<div class="au-strip">${s.photos.map((p, i) => `<div class="au-ph"><img src="${p}" alt=""><button type="button" data-au="phdel" data-id="${it.id}" data-i="${i}" aria-label="Remove photo">×</button></div>`).join('')}</div>` : ''}`;
+  if (it.type === 'temp') {
+    const st = gradeTemp(it, s.value);
+    return `<div class="au-item" data-item="${it.id}"><div class="au-label">${esc(it.label)}</div>
+      <div class="au-temp"><label>Reading (${it.unit})<input type="number" inputmode="decimal" step="0.1" data-autemp="${it.id}" value="${esc(s.value)}" placeholder="--"></label>
+      <div class="au-chip ${st || 'none'}">${st ? AU_LABEL[st] : 'Not recorded'}</div><div class="au-target">Target: ${it.min}–${it.max}${it.unit}</div></div>${tools}</div>`;
+  }
+  return `<div class="au-item" data-item="${it.id}"><div class="au-label">${esc(it.label)}</div>
+    <div class="au-seg">${[['ok', 'OK'], ['attention', 'Attn'], ['critical', 'Critical'], ['na', 'N/A']].map(([v, l]) => `<button type="button" class="${s.status === v ? 'on ' + v : ''}" data-au="st" data-id="${it.id}" data-v="${v}" aria-pressed="${s.status === v}">${l}</button>`).join('')}</div>${tools}</div>`;
+}
+function auCatHTML(c) {
+  const a = audit, sc = auCatScore(c, a.items), open = a.open === c.id;
+  return `<div class="au-cat${open ? ' open' : ''}" data-cat="${c.id}"><button type="button" class="au-head" data-au="cat" data-id="${c.id}" aria-expanded="${open}"><span class="au-ic">${c.icon}</span><span class="au-hn"><b>${esc(c.name)}</b><small>${sc.graded}/${sc.total} checked</small></span>
+    <span class="au-pill ${auClass(sc.pct)}">${sc.pct == null ? '—' : sc.pct + '%'}</span><span class="au-chev">${icon('chev')}</span></button>
+    ${open ? `<div class="au-body">${c.items.map(it => auItemHTML(it, a.items[it.id])).join('')}</div>` : ''}</div>`;
+}
+function auSummaryHTML() {
+  const o = auOverall(audit.items);
+  return `<div class="au-sum-top">${auRing(o.graded ? o.pct : 0, true)}<div><div class="au-kicker">STORE SCORE</div><div class="au-verdict ${o.graded ? auClass(o.pct) : ''}">${auVerdict(o)}</div><div class="au-detail">${o.graded} of ${o.total} checkpoints graded</div>${o.crit ? `<div class="au-crit">${o.crit} critical issue${o.crit > 1 ? 's' : ''} flagged</div>` : ''}</div></div>
+    <div class="au-bars">${AUDIT.map(c => { const sc = auCatScore(c, audit.items); return `<div class="au-bar"><span>${esc(c.name)}</span><i><b class="${auClass(sc.pct)}" style="width:${sc.pct || 0}%"></b></i><em class="${auClass(sc.pct)}">${sc.pct == null ? '—' : sc.pct + '%'}</em></div>`; }).join('')}</div>`;
+}
+function auTopScore() { const o = auOverall(audit.items); return o.graded ? o.pct + '%' : '--%'; }
+function viewVisit() {
+  const a = auLoad(), m = a.meta, mine = S.stores.slice().sort((x, y) => x.name.localeCompare(y.name));
+  const o = auOverall(a.items);
+  return `<div class="audit" id="audit">
+  <div class="au-top"><div><h2>Store Maintenance Audit</h2><p>Fill checklist · auto-scored</p></div><div class="au-mini">${auRing(o.graded ? o.pct : 0)}<b id="auTop">${auTopScore()}</b></div></div>
+  ${a.restored ? '<p class="au-restored">Draft restored from this device</p>' : ''}
+  <div class="au-card au-meta">
+    <label class="f">Store name / code<input type="text" list="dl-austores" data-aumeta="store" value="${esc(m.store)}" placeholder="e.g. MG Road – 014" autocomplete="off"></label>
+    <label class="f">Location / city<input type="text" data-aumeta="loc" value="${esc(m.loc)}" placeholder="City"></label>
+    <label class="f">Date of visit<input type="date" data-aumeta="date" value="${esc(m.date)}" max="${today()}"></label>
+    <label class="f">Visit type<select data-aumeta="type">${AU_TYPES.map(t => `<option${t === m.type ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
+    <label class="f">Project / Facilities Manager<input type="text" data-aumeta="pm" value="${esc(m.pm)}" placeholder="Your name"></label>
+    <label class="f">Store manager present<input type="text" data-aumeta="sm" value="${esc(m.sm)}" placeholder="Name"></label>
+    <p class="au-storeinfo" id="auStoreInfo">${auStoreInfo()}</p>
+  </div>${dlist('dl-austores', mine.map(s => `${s.name} – ${s.code}`))}
+  <div id="auCats">${AUDIT.map(auCatHTML).join('')}</div>
+  <div class="au-card au-sum" id="auSum">${auSummaryHTML()}</div>
+  <div class="au-card"><label class="f">Critical issues requiring escalation<textarea data-aumeta="critical" maxlength="2000">${esc(a.critical)}</textarea></label>
+    <label class="f">General remarks<textarea data-aumeta="remarks" maxlength="2000">${esc(a.remarks)}</textarea></label>
+    <label class="au-ack"><input type="checkbox" data-aumeta="ack" ${a.ack ? 'checked' : ''}> I confirm this audit reflects an on-site walkthrough conducted by me on the date above.</label>
+    <label class="au-ack"><input type="checkbox" data-aumeta="raise" ${a.raise ? 'checked' : ''}> Raise a ticket for every Attention or Critical item (with its note and photos)</label></div>
+  <div class="au-actions"><button type="button" class="btn" data-au="reset" id="auReset">Reset</button><button type="button" class="btn" data-au="pdf">${icon('down')}Export PDF</button><button type="button" class="btn primary" data-au="save">Save to Ticket Desk</button></div>
+  <p class="au-foot">Your progress auto-saves on this device while you work.</p></div>`;
+}
+function auStoreOf(v) { v = String(v || '').trim().toLowerCase(); if (!v) return null; return S.stores.find(s => `${s.name} – ${s.code}`.toLowerCase() === v || s.code.toLowerCase() === v || s.name.toLowerCase() === v) || null; }
+function auStoreInfo() { const st = auStoreOf(audit.meta.store); return st ? `${esc(st.name)} (${esc(st.code)})${st.zone ? ', ' + esc(st.zone) : ''}${st.brand ? ', ' + esc(st.brand) : ''}` : audit.meta.store ? 'Pick the store from the list so the visit goes to the right region.' : ''; }
+function auRedrawCat(id) { const c = AUDIT.find(c => c.id === id), el = $(`.au-cat[data-cat="${id}"]`); if (c && el) el.outerHTML = auCatHTML(c); auRedrawScore(); }
+function auRedrawScore() { const s = $('#auSum'); if (s) s.innerHTML = auSummaryHTML(); const t = $('#auTop'); if (t) { t.textContent = auTopScore(); const o = auOverall(audit.items); t.previousElementSibling.outerHTML = auRing(o.graded ? o.pct : 0); } }
+
+/* events: kept to the audit page */
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-au]'); if (!b || !audit || !b.closest('#audit')) return;
+  const a = audit, k = b.dataset.au, id = b.dataset.id;
+  if (k === 'cat') { const was = a.open; a.open = was === id ? '' : id; auSave(); if (was) auRedrawCat(was); if (a.open) { auRedrawCat(id); const el = $(`.au-cat[data-cat="${id}"]`); if (el) el.scrollIntoView({ block: 'start', behavior: 'smooth' }); } return; }
+  if (k === 'st') { const s = a.items[id]; s.status = s.status === b.dataset.v ? null : b.dataset.v; auSave(); auRedrawCat(auItem(id).cat.id); return; }
+  if (k === 'note') { const s = a.items[id]; s.noteOpen = !s.noteOpen; const box = b.closest('.au-item').querySelector('.au-note'); box.classList.toggle('open'); if (box.classList.contains('open')) box.querySelector('textarea').focus(); return; }
+  if (k === 'phdel') { a.items[id].photos.splice(Number(b.dataset.i), 1); auSave(); auRedrawCat(auItem(id).cat.id); return; }
+  if (k === 'reset') {
+    if (!b.dataset.armed) { b.dataset.armed = '1'; b.textContent = 'Tap again to confirm'; b.classList.add('danger'); setTimeout(() => { if (b.isConnected) { delete b.dataset.armed; b.textContent = 'Reset'; b.classList.remove('danger'); } }, 3000); return; }
+    auClear(); refresh(); toast('Audit cleared'); return;
+  }
+  if (k === 'pdf') { savePdf(() => auditPdf(auModel(a), async id => Promise.all(a.items[id].photos.map(auDims)))); return; }
+  if (k === 'save') saveVisit(b);
+});
+document.addEventListener('input', e => {
+  const el = e.target; if (!audit || !el.closest || !el.closest('#audit')) return;
+  if (el.dataset.aunote) { audit.items[el.dataset.aunote].note = el.value; auSave(); return; }
+  if (el.dataset.autemp) { const s = audit.items[el.dataset.autemp]; s.value = el.value; auSave(); const it = auItem(el.dataset.autemp).it, st = gradeTemp(it, s.value), chip = el.closest('.au-temp').querySelector('.au-chip'); chip.className = 'au-chip ' + (st || 'none'); chip.textContent = st ? AU_LABEL[st] : 'Not recorded'; const c = auItem(el.dataset.autemp).cat, head = $(`.au-cat[data-cat="${c.id}"] .au-head`); if (head) { const sc = auCatScore(c, audit.items); head.querySelector('small').textContent = `${sc.graded}/${sc.total} checked`; const p = head.querySelector('.au-pill'); p.className = 'au-pill ' + auClass(sc.pct); p.textContent = sc.pct == null ? '—' : sc.pct + '%'; } auRedrawScore(); return; }
+  const f = el.dataset.aumeta; if (!f) return;
+  if (f === 'ack' || f === 'raise') audit[f] = el.checked; else if (f === 'critical' || f === 'remarks') audit[f] = el.value; else audit.meta[f] = el.value;
+  if (f === 'store') { const st = auStoreOf(el.value); if (st) { audit.meta.code = st.code; audit.meta.brand = st.brand || ''; if (st.city) { audit.meta.loc = st.city; const l = $('[data-aumeta="loc"]'); if (l) l.value = st.city; } } else audit.meta.code = ''; const i = $('#auStoreInfo'); if (i) i.innerHTML = auStoreInfo(); }
+  auSave();
+});
+document.addEventListener('change', async e => {
+  const el = e.target; if (!audit || !el.dataset || !el.dataset.auphoto) return;
+  const id = el.dataset.auphoto, files = [...el.files]; el.value = '';
+  for (const f of files) { try { audit.items[id].photos.push(await auShrink(f)); } catch (x) { toast(`“${f.name || 'Photo'}” could not be read as a picture`, true); } }
+  auSave(); auRedrawCat(auItem(id).cat.id);
+});
+
+/* save: one visit record (a request) for the store; Attention and Critical items become tickets */
+async function saveVisit(b) {
+  const a = audit, m = a.meta, st = auStoreOf(m.store);
+  if (!st) return toast('Pick the store from the list', true);
+  if (!validDate(m.date)) return toast('Pick the date of the visit', true);
+  const o = auOverall(a.items); if (!o.graded) return toast('Grade at least one checkpoint', true);
+  if (!a.ack) return toast('Tick the confirmation that you walked the store', true);
+  const flagged = []; AUDIT.forEach(c => c.items.forEach(it => { const s = auStatus(it, a.items[it.id]); if (s === 'attention' || s === 'critical') flagged.push({ c, it, s }); }));
+  const raise = a.raise ? flagged : [];
+  b.disabled = true; b.textContent = 'Saving…';
+  try {
+    await ensureIds('req', 1); if (raise.length) await ensureIds('tkt', raise.length);
+    const by = m.pm || (Cloud.me ? Cloud.me.name : '');
+    const r = addRequest({ title: `Store visit: ${st.name}`, site: st.name, by, at: m.date, desc: [a.critical && 'Critical issues: ' + a.critical, a.remarks].filter(Boolean).join('\n') });
+    r.store = st.code;
+    const items = {}; AUDIT.forEach(c => c.items.forEach(it => { const s = a.items[it.id]; if (s.status || s.value !== undefined && s.value !== '' || s.note) items[it.id] = it.type === 'temp' ? { value: s.value, note: clip(s.note, 500) } : { status: s.status, note: clip(s.note, 500) }; }));
+    r.visit = { v: 2, meta: { store: st.name, code: st.code, loc: m.loc, brand: st.brand || '', date: m.date, type: m.type, pm: by, sm: m.sm }, items, critical: clip(a.critical, 2000), remarks: clip(a.remarks, 2000), ack: a.ack,
+      score: { pct: o.pct, graded: o.graded, total: o.total, crit: o.crit, cats: Object.fromEntries(AUDIT.map(c => [c.id, auCatScore(c, a.items).pct])) } };
+    const tix = {};
+    for (const x of raise) {
+      const s = a.items[x.it.id], val = x.it.type === 'temp' ? ` (${s.value}${x.it.unit}, target ${x.it.min}–${x.it.max}${x.it.unit})` : '';
+      const t = addTicket({ title: clip(`${x.c.name}: ${x.it.label}${val}`, 140), desc: s.note, site: st.name, category: S.categories.includes(x.c.cat) ? x.c.cat : '', priority: x.s === 'critical' ? 'high' : 'normal', by, raisedAt: m.date, req: r.id, ref: `Store visit ${fmtDate(m.date)} (${AU_LABEL[x.s]})` });
+      t.store = st.code; tix[x.it.id] = t;
+    }
+    for (const id of Object.keys(a.items)) {
+      const ph = a.items[id].photos; if (!ph.length) continue;
+      const owner = tix[id] || r, before = (owner.photos || []).length;
+      await addPhotosTo(owner, ph.map((d, i) => auBlob(d, `${id}-${i + 1}.jpg`)), 'Store visit');
+      (owner.photos || []).slice(before).forEach(p => { p.item = id; });
+    }
+    if (raise.length) r.visit.tickets = Object.fromEntries(Object.entries(tix).map(([k, t]) => [k, t.id]));
+    save(); auClear();
+    toast(`Visit saved: score ${o.pct}%${raise.length ? `, ${raise.length} ${raise.length === 1 ? 'ticket' : 'tickets'} raised` : ''}`);
+    location.hash = '#reports';
+  } catch (e) { b.disabled = false; b.textContent = 'Save to Ticket Desk'; toast('Not saved: ' + e.message, true); }
+}
+
+/* ---------- PDF: the same report as the audit form ---------- */
+function auModel(a) { return { meta: a.meta, items: a.items, critical: a.critical, remarks: a.remarks, ack: a.ack }; }
+function auDims(src) { return new Promise(ok => { const im = new Image(); im.onload = () => ok({ data: src, w: im.width, h: im.height }); im.onerror = () => ok(null); im.src = src; }); }
+async function auditPdf(md, photosFor) {
+  const P = await pdfLib(), doc = new P.jsPDF({ unit: 'pt', format: 'a4' }), pageW = doc.internal.pageSize.getWidth(), pageH = doc.internal.pageSize.getHeight(), margin = 40;
+  let y = margin;
+  const COL = { ok: [30, 142, 90], attention: [180, 116, 14], critical: [179, 38, 30], none: [140, 150, 160] };
+  const pc = p => p >= 85 ? COL.ok : p >= 60 ? COL.attention : COL.critical;
+  const ensure = h => { if (y + h > pageH - margin) { doc.addPage(); y = margin; } };
+  const heading = (t, s) => { ensure(s + 10); doc.setFont('helvetica', 'bold'); doc.setFontSize(s); doc.setTextColor(20, 20, 30); doc.text(t, margin, y); y += s * 1.1; };
+  const body = (t, s, c, w) => { doc.setFont('helvetica', 'normal'); doc.setFontSize(s || 10); const cc = c || [40, 48, 58]; doc.setTextColor(cc[0], cc[1], cc[2]); doc.splitTextToSize(t, w || pageW - margin * 2).forEach(l => { ensure((s || 10) * 1.4); doc.text(l, margin, y); y += (s || 10) * 1.35; }); };
+  const items = md.items || {}, o = auOverall(items), m = md.meta || {}, sc = pc(o.pct);
+  heading('Store Maintenance Audit Report', 18); y += 4;
+  doc.setFontSize(9); doc.setTextColor(110, 120, 130); doc.text(S.org, pageW - margin, margin, { align: 'right' });
+  doc.setDrawColor(220, 225, 230); doc.line(margin, y, pageW - margin, y); y += 16;
+  doc.setFont('helvetica', 'normal'); doc.setFontSize(10.5); doc.setTextColor(70, 80, 90);
+  [`Store: ${m.store || '-'}${m.code && !String(m.store).includes(m.code) ? ' (' + m.code + ')' : ''}    Location: ${m.loc || '-'}`, `Date: ${m.date ? fmtDate(m.date) : '-'}    Visit type: ${m.type || '-'}${m.brand ? '    Brand: ' + m.brand : ''}`, `Project/Facilities Manager: ${m.pm || '-'}    Store manager present: ${m.sm || '-'}`].forEach(l => { doc.text(l, margin, y); y += 15; });
+  y += 6;
+  doc.setFillColor(sc[0], sc[1], sc[2]); doc.roundedRect(margin, y, 150, 46, 8, 8, 'F');
+  doc.setTextColor(255, 255, 255); doc.setFont('helvetica', 'bold'); doc.setFontSize(22); doc.text(o.graded ? o.pct + '%' : '--', margin + 16, y + 30);
+  doc.setFontSize(8.5); doc.text('STORE SCORE', margin + 80, y + 27);
+  doc.setTextColor(sc[0], sc[1], sc[2]); doc.setFontSize(12); doc.text(auVerdict(o), margin + 165, y + 18);
+  doc.setFont('helvetica', 'normal'); doc.setFontSize(9.5); doc.setTextColor(90, 98, 108); doc.text(`${o.graded} of ${o.total} checkpoints graded`, margin + 165, y + 32);
+  if (o.crit) { doc.setFont('helvetica', 'bold'); doc.setTextColor(179, 38, 30); doc.text(`${o.crit} critical issue(s) flagged`, margin + 165, y + 44); }
+  y += 64;
+  doc.setFont('helvetica', 'bold'); doc.setFontSize(11); doc.setTextColor(20, 20, 30); doc.text('Category breakdown', margin, y); y += 14;
+  AUDIT.forEach(c => {
+    ensure(16); const s = auCatScore(c, items), p = s.pct == null ? 0 : s.pct, col = pc(p);
+    doc.setFont('helvetica', 'normal'); doc.setFontSize(10); doc.setTextColor(60, 70, 80); doc.text(c.name, margin, y);
+    doc.setFillColor(240, 242, 244); doc.roundedRect(margin + 200, y - 8, 160, 8, 3, 3, 'F');
+    if (p) { doc.setFillColor(col[0], col[1], col[2]); doc.roundedRect(margin + 200, y - 8, 160 * p / 100, 8, 3, 3, 'F'); }
+    doc.setFont('helvetica', 'bold'); doc.setTextColor(col[0], col[1], col[2]); doc.text(s.pct == null ? '-' : p + '%', margin + 370, y); y += 16;
+  });
+  y += 10;
+  for (const c of AUDIT) {
+    const s = auCatScore(c, items); ensure(40);
+    doc.setFillColor(244, 247, 249); doc.rect(margin - 6, y - 13, pageW - margin * 2 + 12, 20, 'F');
+    heading(`${c.name}   ${s.pct == null ? '' : s.pct + '%'}`, 12); y += 4;
+    for (const it of c.items) {
+      const v = items[it.id] || {}, st = auStatus(it, v);
+      const txt = it.type === 'temp' ? (v.value === '' || v.value == null ? 'Not recorded' : `${v.value}${it.unit}  ${st ? AU_LABEL[st] : ''}`) : st ? AU_LABEL[st] : 'Not recorded', col = COL[st] || COL.none;
+      ensure(18); doc.setFont('helvetica', 'normal'); doc.setFontSize(10.2); doc.setTextColor(30, 35, 45);
+      doc.splitTextToSize(it.label, pageW - margin * 2 - 130).forEach(l => { ensure(13); doc.text(l, margin, y); y += 12.5; });
+      doc.setFont('helvetica', 'bold'); doc.setFontSize(9.5); doc.setTextColor(col[0], col[1], col[2]); doc.text(txt, pageW - margin - 110, y - 12.5, { maxWidth: 110 });
+      y += 3;
+      if (v.note) body('Note: ' + v.note, 9.3, [90, 98, 108]);
+      const pics = (await photosFor(it.id) || []).filter(Boolean);
+      if (pics.length) {
+        let x = margin; const tw = 90, th = 68; ensure(th + 8);
+        for (const p of pics) { if (x + tw > pageW - margin) { x = margin; y += th + 6; ensure(th + 8); } const k = Math.min(tw / p.w, th / p.h); try { doc.addImage(p.data, 'JPEG', x, y, p.w * k, p.h * k); } catch (e) { } x += tw + 6; }
+        y += th + 8;
+      }
+      y += 4;
+    }
+    y += 6;
+  }
+  ensure(60); heading('Summary', 13); y += 2;
+  if (md.critical) { body('Critical issues: ' + md.critical, 10, [179, 38, 30]); y += 4; }
+  if (md.remarks) { body('General remarks: ' + md.remarks, 10); y += 4; }
+  ensure(30); doc.setFont('helvetica', 'normal'); doc.setFontSize(9.5); doc.setTextColor(90, 98, 108); doc.text(`Confirmed as on-site walkthrough: ${md.ack ? 'Yes' : 'Not confirmed'}`, margin, y); y += 34;
+  ensure(40); doc.setDrawColor(180, 188, 196); doc.line(margin, y, margin + 180, y); doc.line(margin + 220, y, margin + 400, y); y += 12;
+  doc.setFontSize(9); doc.setTextColor(120, 128, 138); doc.text('Auditor / Project Manager', margin, y); doc.text('Store Manager (Acknowledged)', margin + 220, y);
+  const slug = String(m.store || 'store').replace(/[^a-z0-9]+/gi, '_').slice(0, 30);
+  return { doc, name: `Store_Audit_${slug}_${m.date || today()}.pdf` };
+}
+/* PDF of a saved visit: photos come from the visit record and the tickets it raised */
+async function visitPdf(r) {
+  const v = r.visit || {};
+  if (v.v !== 2) return oldVisitPdf(r);
+  const owners = [r].concat(reqItems(r));
+  const items = {}; AUDIT.forEach(c => c.items.forEach(it => { const s = (v.items || {})[it.id]; items[it.id] = it.type === 'temp' ? { value: s ? s.value : '', note: s ? s.note : '' } : { status: s ? s.status : null, note: s ? s.note : '' }; }));
+  return auditPdf({ meta: v.meta, items, critical: v.critical, remarks: v.remarks, ack: v.ack }, async id => Promise.all(owners.flatMap(o => (o.photos || []).filter(p => p.item === id)).slice(0, 8).map(p => imgData(p.id))));
+}
+/* visits for the reports page and the Excel file */
+const visitList = () => S.requests.filter(r => r.visit).sort((a, b) => (b.visit.meta ? b.visit.meta.date : b.at).localeCompare(a.visit.meta ? a.visit.meta.date : a.at));
+function visitSheet(list) {
+  return [['Request', 'Date', 'Store code', 'Store', 'Brand', 'Region', 'Visit type', 'Project manager', 'Store manager', 'Score %', 'Checkpoints graded', 'Critical items', 'Tickets raised'].concat(AUDIT.map(c => c.name + ' %'), ['Critical issues', 'Remarks'])]
+    .concat(list.map(r => { const v = r.visit, m = v.meta || {}, sc = v.score || {}, st = storeByCode(r.store) || {}; return [r.id, m.date || r.at, r.store || '', r.site, m.brand || st.brand || '', zoneOfCode(r.store), m.type || '', m.pm || v.by || '', m.sm || '', sc.pct ?? '', sc.graded ?? '', sc.crit ?? '', reqItems(r).length].concat(AUDIT.map(c => sc.cats ? sc.cats[c.id] ?? '' : ''), [v.critical || '', v.remarks || '']); }));
+}
+
+/* ---------- bulk delete: a filtered selection, or everything; photos go with them. Super admin only ---------- */
+const bk = { kind: 'tickets', zone: '', brand: '', store: '', status: 'all', from: '', to: '', items: true, sel: new Set() };
+const BK_KINDS = [{ id: 'tickets', name: 'Tickets' }, { id: 'requests', name: 'Store visits and requests' }, { id: 'stores', name: 'Stores (and their QR pages)' }];
+function bkStoreOk(code, site) { const st = (code && storeByCode(code)) || storeByName(site) || {}; return (!bk.zone || st.zone === bk.zone) && (!bk.brand || st.brand === bk.brand) && (!bk.store || [st.code, st.name, site].some(x => x && x.toLowerCase() === bk.store.trim().toLowerCase())); }
+function bkMatches() {
+  const dOk = d => (!bk.from || d >= bk.from) && (!bk.to || d <= bk.to);
+  if (bk.kind === 'tickets') return S.tickets.filter(t => bkStoreOk(t.store, t.site) && dOk(t.raisedAt) && (bk.status === 'all' || tstate(t) === bk.status || (bk.status === 'open' && !['closed', 'cancelled'].includes(tstate(t)))));
+  if (bk.kind === 'requests') return S.requests.filter(r => bkStoreOk(r.store, r.site) && dOk(r.visit && r.visit.meta ? r.visit.meta.date : r.at));
+  return S.stores.filter(s => bkStoreOk(s.code, s.name));
+}
+const bkId = o => bk.kind === 'stores' ? o.code : o.id;
+function bkRow(o) {
+  const id = bkId(o), on = bk.sel.has(id);
+  const main = bk.kind === 'tickets' ? `<b>${esc(o.id)}</b> ${esc(o.title)}<div class="sub">${esc(o.site)}, ${fmtDate(o.raisedAt)}, ${esc(stageBy(cur(o).stage).name)}${(o.photos || []).length ? ', ' + o.photos.length + ' photos' : ''}</div>`
+    : bk.kind === 'requests' ? `<b>${esc(o.id)}</b> ${esc(o.title)}<div class="sub">${esc(o.site)}, ${fmtDate(o.at)}, ${reqItems(o).length} tickets</div>`
+    : `<b>${esc(o.code)}</b> ${esc(o.name)}<div class="sub">${esc(o.city)}${o.zone ? ', ' + esc(o.zone) : ''}${o.brand ? ', ' + esc(o.brand) : ''}</div>`;
+  return `<label class="bk-row${on ? ' on' : ''}"><input type="checkbox" data-bksel="${esc(id)}" ${on ? 'checked' : ''}><span>${main}</span></label>`;
+}
+function viewBulk() {
+  if (!isSuper()) return `<div class="card empty"><h2>Only a super admin can bulk delete</h2></div>`;
+  const list = bkMatches(), shown = list.slice(0, 300), n = list.filter(o => bk.sel.has(bkId(o))).length;
+  return `<div class="settings wide-set" id="bulk">
+  <section class="card"><header><div><h2>Delete a selection</h2><p>Filter, tick what should go, then delete. Photos of deleted tickets and visits are removed from storage too. This cannot be undone, but the weekly backup in Settings still has them.</p></div></header><div class="body" style="display:grid;gap:12px">
+    <div class="filters" style="margin:0">
+      <select data-bk="kind" aria-label="What to delete">${opts(BK_KINDS, bk.kind)}</select>
+      <select data-bk="zone" aria-label="Region">${opts(ZONES, bk.zone, 'All regions')}</select>
+      <select data-bk="brand" aria-label="Brand">${opts(brandList(), bk.brand, 'All brands')}</select>
+      <input type="text" list="dl-bkstores" data-bk="store" value="${esc(bk.store)}" placeholder="Any store" aria-label="Store">${dlist('dl-bkstores', S.stores.map(s => s.name))}
+      ${bk.kind === 'tickets' ? `<select data-bk="status" aria-label="Status">${opts([{ id: 'all', name: 'Any status' }, { id: 'open', name: 'Open' }, { id: 'closed', name: 'Closed' }, { id: 'cancelled', name: 'Cancelled' }], bk.status)}</select>` : ''}
+      ${bk.kind !== 'stores' ? `<label class="inl">From <input type="date" data-bk="from" value="${esc(bk.from)}"></label><label class="inl">To <input type="date" data-bk="to" value="${esc(bk.to)}"></label>` : ''}</div>
+    ${bk.kind === 'requests' ? `<label class="au-ack"><input type="checkbox" data-bk="items" ${bk.items ? 'checked' : ''}> Also delete the tickets each visit or request raised</label>` : ''}
+    <div class="btn-row"><button class="btn" data-bkact="all">Select all ${list.length}</button><button class="btn" data-bkact="none">Clear selection</button>
+      <button class="btn danger" data-bkact="del" ${n ? '' : 'disabled'}>${icon('trash')}Delete ${n} selected</button><span class="help">${list.length} match${list.length > 300 ? ', first 300 shown' : ''}</span></div>
+    <div class="bk-list">${shown.map(bkRow).join('') || '<p class="help">Nothing matches.</p>'}</div></div></section>
+  <section class="card danger-zone"><header><div><h2>Delete the entire database</h2><p>Removes every ticket, store visit, request and store with all their photos and QR pages, for everyone. Logins, settings and backups stay. A backup is taken first.</p></div></header><div class="body">
+    <p class="help">Now: ${S.tickets.length} tickets, ${S.requests.length} visits and requests, ${S.stores.length} stores.</p>
+    <div class="btn-row"><button class="btn danger" data-bkact="wipe">${icon('trash')}Delete everything…</button></div></div></section></div>`;
+}
+/* removing things, with their photos */
+function bkDropTickets(ts) { const gone = new Set(ts); ts.forEach(t => (t.photos || []).forEach(p => dropPhoto(p.id))); S.tickets = S.tickets.filter(t => !gone.has(t)); return ts.length; }
+function bkDropRequests(rs, withItems) {
+  const gone = new Set(rs.map(r => r.id)); let n = 0;
+  rs.forEach(r => (r.photos || []).forEach(p => dropPhoto(p.id)));
+  if (withItems) n = bkDropTickets(S.tickets.filter(t => gone.has(t.req)));
+  else S.tickets.forEach(t => { if (gone.has(t.req)) t.req = ''; });
+  S.requests = S.requests.filter(r => !gone.has(r.id)); return n;
+}
+function bkConfirm(title, text, word, go) {
+  const d = dialog(`<form method="dialog" class="dlg" id="bkConfirm"><div class="dlg-h"><h2>${esc(title)}</h2>${closeBtn}</div><div class="dlg-b"><p>${text}</p><label class="f">Type <b>${esc(word)}</b> to confirm<input type="text" name="w" autocomplete="off" required></label></div>
+    <div class="dlg-f"><button type="button" class="btn" data-act="close">Keep everything</button><button class="btn danger" disabled>Delete</button></div></form>`, '', true);
+  const f = d.querySelector('form'), b = f.querySelector('.btn.danger');
+  f.elements.w.addEventListener('input', () => { b.disabled = f.elements.w.value.trim().toUpperCase() !== word; });
+  f.addEventListener('submit', async e => { e.preventDefault(); if (b.disabled) return; b.disabled = true; b.textContent = 'Deleting…'; await go(); d.close(); });
+}
+async function bkWipe() {
+  try { if (Fire.on) await fireBackup(true); } catch (e) { if (!confirm('The backup before deleting did not work (' + e.message + '). Delete anyway?')) return; }
+  const t = S.tickets.length, r = S.requests.length, s = S.stores.length;
+  bkDropTickets(S.tickets.slice()); bkDropRequests(S.requests.slice(), true); S.stores = [];
+  bk.sel.clear(); save(); refresh();
+  toast(`Deleted ${t} tickets, ${r} visits and requests and ${s} stores`);
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-bkact]'); if (!b || !b.closest('#bulk')) return;
+  const a = b.dataset.bkact;
+  if (a === 'all') { bkMatches().forEach(o => bk.sel.add(bkId(o))); return refresh(); }
+  if (a === 'none') { bk.sel.clear(); return refresh(); }
+  if (a === 'wipe') return bkConfirm('Delete the entire database?', `Every ticket (${S.tickets.length}), visit and request (${S.requests.length}) and store (${S.stores.length}) goes, with all photos and QR codes. Printed QR codes will stop working.`, 'DELETE ALL', bkWipe);
+  if (a === 'del') {
+    const list = bkMatches().filter(o => bk.sel.has(bkId(o))), n = list.length; if (!n) return;
+    const what = bk.kind === 'tickets' ? 'tickets' : bk.kind === 'requests' ? 'visits and requests' : 'stores';
+    const go = async () => {
+      let extra = 0;
+      if (bk.kind === 'tickets') bkDropTickets(list);
+      else if (bk.kind === 'requests') extra = bkDropRequests(list, bk.items);
+      else { const gone = new Set(list); S.stores = S.stores.filter(s => !gone.has(s)); }
+      bk.sel.clear(); save(); refresh(); toast(`Deleted ${n} ${what}${extra ? ` and ${extra} tickets` : ''}`);
+    };
+    return bkConfirm(`Delete ${n} ${what}?`, `${n} ${what} will be deleted for everyone${bk.kind !== 'stores' ? ', with their photos' : ', and their QR codes stop working'}.`, 'DELETE', go);
+  }
+});
+document.addEventListener('change', e => {
+  const el = e.target; if (!el.closest || !el.closest('#bulk')) return;
+  if (el.dataset.bksel) { el.checked ? bk.sel.add(el.dataset.bksel) : bk.sel.delete(el.dataset.bksel); el.closest('.bk-row').classList.toggle('on', el.checked); const n = bkMatches().filter(o => bk.sel.has(bkId(o))).length, btn = $('#bulk [data-bkact="del"]'); if (btn) { btn.disabled = !n; btn.lastChild.textContent = `Delete ${n} selected`; } return; }
+  const k = el.dataset.bk; if (!k) return;
+  if (k === 'items') bk.items = el.checked; else { bk[k] = el.value; if (k === 'kind') bk.sel.clear(); }
+  refresh();
+});
+
 /* ---------- store master: Excel in, one QR code per store out ---------- */
 const STORE_COLS = [
   ['code', 'Store code', /^(store\s*)?(code|id|no\.?|number|#)$|store\s*code|site\s*code|branch\s*code|outlet\s*code|store\s*id/i],
   ['name', 'Store name', /store\s*name|^name$|site\s*name|branch\s*name|outlet\s*name|^store$|^outlet$|^branch$/i],
   ['city', 'City', /city|town/i],
+  ['brand', 'Brand (Tommy, CK, CKU, Club A, Tommy SIS)', /brand|banner|^format$|^label$/i],
   ['zone', 'Region (North, East, West, South)', /^zone$|^region\s*\(|n\s*\/\s*e\s*\/\s*w|^direction$/i],
   ['region', 'Region', /region|zone|state|cluster|^area$/i],
   ['email', 'Store login email', /e-?mail|login|upn|mail\s*id|user\s*id/i],
   ['manager', 'Store manager', /manager|incharge|in-charge|contact\s*person|^sm$/i],
   ['phone', 'Phone', /phone|mobile|contact\s*(no|number)|cell/i]
 ];
-const normStore = s => ({ code: clip(s.code, 40), name: clip(s.name, 80), city: clip(s.city, 60), region: clip(s.region, 60), email: clip(String(s.email || '').toLowerCase().replace(/\s+/g, ''), 200), manager: clip(s.manager, 80), phone: clip(s.phone, 40), ...(s.key ? { key: String(s.key).slice(0, 40) } : {}), ...(ZONES.includes(s.zone) ? { zone: s.zone } : {}) });
+const normStore = s => ({ code: clip(s.code, 40), name: clip(s.name, 80), city: clip(s.city, 60), region: clip(s.region, 60), email: clip(String(s.email || '').toLowerCase().replace(/\s+/g, ''), 200), manager: clip(s.manager, 80), phone: clip(s.phone, 40), ...(s.key ? { key: String(s.key).slice(0, 40) } : {}), ...(ZONES.includes(s.zone) ? { zone: s.zone } : {}), ...(s.brand ? { brand: normBrand(s.brand) } : {}) });
+/* brands: the usual spellings in store sheets become one name */
+const BRANDS = ['Tommy', 'CK', 'CKU', 'Club A', 'Tommy SIS'];
+function normBrand(v) {
+  const t = String(v || '').trim().replace(/\s+/g, ' '), l = t.toLowerCase().replace(/[^a-z ]/g, ' ').replace(/\s+/g, ' ').trim();
+  if (!l) return '';
+  if (/\bsis\b|shop in shop/.test(l)) return 'Tommy SIS';
+  if (/^cku\b|ck underwear|calvin klein underwear|ck u\b/.test(l)) return 'CKU';
+  if (/club ?a\b|^cluba/.test(l)) return 'Club A';
+  if (/tommy|^th$|hilfiger/.test(l)) return 'Tommy';
+  if (/^ck\b|calvin/.test(l)) return 'CK';
+  return clip(t, 40);
+}
+const brandList = () => [...new Set(BRANDS.concat(S.stores.map(s => s.brand).filter(Boolean)))];
 const storeByCode = c => S.stores.find(s => s.code.toLowerCase() === String(c || '').toLowerCase());
 const storeByName = n => S.stores.find(s => s.name === n);
 const storeOf = t => (t.store && storeByCode(t.store)) || storeByName(t.site) || null;
@@ -4755,7 +5215,7 @@ function storesFromRows(rows) {
   if (hi < 0) return { error: 'No header row with a store code column was found. The first row should have headings such as Store code, Store name, City, Region, Store login email.' };
   const stores = [], issues = [], seen = {};
   rows.slice(hi + 1).forEach((r, i) => {
-    const g = k => map[k] != null ? r[map[k]] || '' : '', s = normStore({ code: g('code'), name: g('name') || g('code'), city: g('city'), region: g('region'), email: g('email'), manager: g('manager'), phone: g('phone'), zone: zoneGuess({ region: g('zone') || g('region'), city: g('city'), name: g('name') }) });
+    const g = k => map[k] != null ? r[map[k]] || '' : '', s = normStore({ code: g('code'), name: g('name') || g('code'), city: g('city'), region: g('region'), email: g('email'), manager: g('manager'), phone: g('phone'), brand: g('brand'), zone: zoneGuess({ region: g('zone') || g('region'), city: g('city'), name: g('name') }) });
     const line = hi + i + 2;
     if (!s.code) { if (r.some(Boolean)) issues.push(`Row ${line}: no store code, skipped`); return; }
     if (seen[s.code.toLowerCase()]) { issues.push(`Row ${line}: store code ${s.code} appears again, skipped`); return; }
@@ -4837,11 +5297,11 @@ function viewStores() {
     ${S.stores.length && !hosted ? `<div class="banner warn">QR codes switch on once you paste your Microsoft Forms pre-filled link in <b>Store problem form</b> at the top of this page. Each QR then opens the form with that store's code filled in.</div>` : ''}
     ${zoneTools()}
     ${S.stores.length ? `<div class="filters" style="margin:0"><input class="grow" type="search" id="sq" placeholder="Search code, name, city, email" value="${esc(sf.q)}" aria-label="Search stores">
-      <select data-sf="region" aria-label="Region">${opts(regions, sf.region, 'All regions')}</select>${sf.missing ? `<button class="btn sm" data-act="zoneAll">Showing stores without a region. Show all</button>` : ''}<span class="help">${list.length} shown${sf.region || q ? '; printing and downloads use these' : ''}</span></div>
-    <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Code</th><th>Store</th><th class="hide-s">City</th><th>Region</th>${F ? '<th class="hide-s">PM</th>' : '<th class="hide-s">Store login</th>'}<th class="r">Open tickets</th><th></th></tr></thead><tbody>
+      <select data-sf="region" aria-label="Region">${opts(regions, sf.region, 'All regions')}</select>${F ? `<select data-sf="brand" aria-label="Brand">${opts(brandList(), sf.brand || '', 'All brands')}</select>` : ''}${sf.missing ? `<button class="btn sm" data-act="zoneAll">Showing stores without a region. Show all</button>` : ''}<span class="help">${list.length} shown${sf.region || q ? '; printing and downloads use these' : ''}</span></div>
+    <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Code</th><th>Store</th><th class="hide-s">City</th><th>Region</th>${F ? '<th>Brand</th><th class="hide-s">PM</th>' : '<th class="hide-s">Store login</th>'}<th class="r">Open tickets</th><th></th></tr></thead><tbody>
       ${list.slice(0, sf.n).map(s => `<tr><td class="num"><b>${esc(s.code)}</b></td><td>${esc(s.name)}<div class="sub">${esc(s.manager)}${s.phone ? ', ' + esc(s.phone) : ''}</div></td><td class="hide-s">${esc(s.city)}</td>
         <td>${F ? (isAll() ? `<select data-szone="${esc(s.code)}" aria-label="Region of ${esc(s.name)}" class="zsel${s.zone ? '' : ' none'}">${opts(ZONES, s.zone || '', 'Not set')}</select>` : esc(s.zone || '')) : esc(s.region)}</td>
-        ${F ? `<td class="hide-s">${esc(pmNames(s.zone)) || '<span class="chip soon">No PM</span>'}</td>` : `<td class="hide-s">${s.email ? esc(s.email) : '<span class="chip soon">Missing</span>'}</td>`}<td class="r num">${openBy[s.code] || 0}</td>
+        ${F ? `<td>${isDesk() ? `<select data-sbrand="${esc(s.code)}" aria-label="Brand of ${esc(s.name)}" class="zsel${s.brand ? '' : ' none'}">${opts(brandList(), s.brand || '', 'Not set')}</select>` : esc(s.brand || '')}</td><td class="hide-s">${esc(pmNames(s.zone)) || '<span class="chip soon">No PM</span>'}</td>` : `<td class="hide-s">${s.email ? esc(s.email) : '<span class="chip soon">Missing</span>'}</td>`}<td class="r num">${openBy[s.code] || 0}</td>
         <td class="r" style="white-space:nowrap"><button class="btn sm" data-act="qrOne" data-code="${esc(s.code)}" ${hosted && (!F || s.key) ? '' : 'disabled'}>QR</button>${canRm ? `<button class="btn ghost sm" data-act="rmStore" data-code="${esc(s.code)}" aria-label="Remove ${esc(s.name)}">${icon('trash')}</button>` : ''}</td></tr>`).join('')}</tbody></table></div>
     ${list.length > sf.n ? `<button class="btn" data-act="moreStores">Show ${Math.min(100, list.length - sf.n)} more</button>` : ''}` : ''}
   </div></section>
@@ -4850,7 +5310,7 @@ function viewStores() {
     <div class="btn-row span3"><button class="btn primary">${icon('plus')}Add label</button><a class="btn" href="#raise?o=${encodeURIComponent(S.org)}" target="_blank" rel="noopener">Preview the form</a></div>${dlist('dl-sites', S.sites)}${dlist('dl-cats', S.categories)}</form>
     <div class="qr-grid" id="labels" style="margin-top:14px">${labelHTML({}, false)}${S.labels.map(l => labelHTML(l, true)).join('')}</div></div></section>` : ''}</div>`;
 }
-const storesShown = () => { const q = sf.q.trim().toLowerCase(); return S.stores.filter(s => (!sf.missing || !s.zone) && (!sf.region || (Fire.on ? s.zone : s.region) === sf.region) && (!q || [s.code, s.name, s.city, s.region, s.zone, s.email, s.manager].some(v => (v || '').toLowerCase().includes(q)))); };
+const storesShown = () => { const q = sf.q.trim().toLowerCase(); return S.stores.filter(s => (!sf.missing || !s.zone) && (!sf.brand || s.brand === sf.brand) && (!sf.region || (Fire.on ? s.zone : s.region) === sf.region) && (!q || [s.code, s.name, s.city, s.region, s.zone, s.brand, s.email, s.manager].some(v => (v || '').toLowerCase().includes(q)))); };
 function storeImportReview(file) {
   file.arrayBuffer().then(buf => {
     let res; try { res = storesFromRows(readSheet(new Uint8Array(buf), file.name)); } catch (e) { return toast('That file could not be read. Save it as .xlsx or .csv and try again.', true); }
@@ -5451,7 +5911,9 @@ const IC = {
   camera: '<path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.5"/>',
   image: '<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="9.5" r="1.8"/><path d="M3.5 17.5l5-5 4 4 3-3 5 5"/>',
   sync: '<path d="M20 8a8 8 0 0 0-14.5-2M4 4v4h4M4 16a8 8 0 0 0 14.5 2M20 20v-4h-4"/>',
-  edit: '<path d="M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4"/>'
+  edit: '<path d="M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4"/>',
+  note: '<path d="M5 5h14v10H9l-4 4z"/>',
+  chev: '<path d="M6 9l6 6 6-6"/>'
 };
 const icon = n => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${IC[n]}</svg>`;
 function toast(msg, bad) {
@@ -5578,7 +6040,7 @@ function exportCSV() {
 
 /* ---------- routing ---------- */
 let route = { name: 'dashboard' }, lastView = '#dashboard', currentView = '', drawer = null, autoShown = false;
-const TITLES = { dashboard: 'Dashboard', tickets: 'Tickets', qr: 'Stores and QR codes', visit: 'Store visit', reports: 'Reports', settings: 'Settings' };
+const TITLES = { dashboard: 'Dashboard', tickets: 'Tickets', qr: 'Stores and QR codes', visit: 'Store visit', reports: 'Reports', settings: 'Settings', bulk: 'Bulk delete' };
 const ownerName = e => { if (!e) return ''; const u = (S.users || []).find(u => (u.email || u.code || '').toLowerCase() === String(e).toLowerCase()); return u ? u.name || u.email || u.code : e; };
 function parseHash() {
   const h = location.hash.slice(1);
@@ -5619,12 +6081,13 @@ function renderView(name) {
   currentView = name;
   $('#title').textContent = isVendor() && name === 'dashboard' ? 'My jobs' : TITLES[name];
   $$('.rail nav a').forEach(a => a.getAttribute('href') === '#' + name ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
-  $('#view').innerHTML = ({ dashboard: isVendor() ? viewVendor : viewDashboard, tickets: viewTickets, qr: viewStores, visit: viewVisit, reports: viewReports, settings: viewSettings })[name]();
+  $('#view').innerHTML = ({ dashboard: isVendor() ? viewVendor : viewDashboard, tickets: viewTickets, qr: viewStores, visit: viewVisit, reports: viewReports, settings: viewSettings, bulk: viewBulk })[name]();
   if (name === 'dashboard') drawLines();
   paintChrome();
 }
 function refresh() {
   if (route.name === 'raise') return;
+  if (currentView === 'visit' && typeof audit !== 'undefined' && audit && document.getElementById('audit')) return paintChrome();  /* an audit in progress is not redrawn by sync */
   const y = scrollY; if (currentView) renderView(currentView); scrollTo(0, y); hydratePhotos();
   if (drawer) { const isReq = drawer.dataset.kind === 'req', x = isReq ? reqBy(drawer.dataset.id) : S.tickets.find(t => t.id === drawer.dataset.id); if (x) { const b = $('.dlg-b', drawer), sy = b ? b.scrollTop : 0; setDrawer(isReq ? reqHTML(x) : ticketHTML(x)); $('.dlg-b', drawer).scrollTop = sy; } }
 }
@@ -6310,7 +6773,6 @@ const ACT = {
   xlsReport: () => { const l = reportTickets(); downloadBlob(xlsxBlob(reportSheets(l)), `Ticket Desk report ${rf.zone || (isPM() ? Team.regions.join('-') : 'All India')} ${today()}.xlsx`); },
   pdfReport: () => savePdf(() => maintenancePdf(reportTickets())),
   visitPdf: el => { const r = reqBy(el.dataset.id); if (r) savePdf(() => visitPdf(r)); },
-  visitReset: () => { if (confirm('Clear this visit report and start again?')) { visitDraft = null; refresh(); } },
   zoneFill: () => { let n = 0; S.stores.forEach(s => { if (!s.zone) { const z = zoneGuess(s); if (z) { s.zone = z; n++; } } }); save(); refresh(); toast(`${n} stores got a region from their city`); },
   zoneAll: () => { sf.missing = false; refresh(); },
   zoneMissing: () => { sf.q = ''; sf.region = ''; sf.missing = true; refresh(); },
@@ -6428,13 +6890,12 @@ const FORM = {
   fireLogin: f => fireLogin(f),
   login: f => createLogin(f),
   password: f => changePassword(f),
-  visit: f => saveVisit(f),
   storeAdd: f => {
     const e = f.elements, code = clip(e.code.value, 40).trim(), zone = e.zone.value;
     if (!code || !e.name.value.trim()) return toast('Type the store code and name', true);
     if (!ZONES.includes(zone)) return toast('Pick the region', true);
     if (storeByCode(code)) return toast('That store code is already in the list', true);
-    const st = normStore({ code, name: e.name.value, city: e.city.value, region: '', email: '', manager: e.manager.value, phone: e.phone.value }); st.zone = zone; if (Fire.on) st.key = newKey();
+    const st = normStore({ code, name: e.name.value, city: e.city.value, region: '', email: '', manager: e.manager.value, phone: e.phone.value, brand: e.brand ? e.brand.value : '' }); st.zone = zone; if (Fire.on) st.key = newKey();
     S.stores.push(st); remember('sites', st.name); save(); f.reset(); refresh(); toast(`${st.name} added. Its QR code is ready.`);
   },
   ticket: async f => {
@@ -6580,12 +7041,7 @@ document.addEventListener('change', e => {
   if (d.rf) { rf[d.rf] = el.value; return refresh(); }
   if (d.uzone) { const u = userBy(d.uzone); if (u) { const z = $$(`input[data-uzone="${CSS.escape(d.uzone)}"]:checked`).map(x => x.value); if (!z.length) { el.checked = true; return toast('A PM needs at least one region', true); } setUser(u.email, { regions: z }); } return; }
   if (d.szone) { const st = storeByCode(d.szone); if (st) { st.zone = el.value; save(); softRefresh(); } return; }
-  if (d.vfile) { const it = visitDraft && visitDraft.items[Number(d.vfile)]; if (it) { it.files = it.files.concat([...el.files]); el.value = ''; const c = $(`[data-vcount="${d.vfile}"]`); if (c) c.textContent = it.files.length + ' photos'; } return; }
-  if (el.closest('form[data-form=visit]') && visitDraft) {
-    const m = el.name.match(/^([sn])(\d+)$/);
-    if (m) { const it = visitDraft.items[Number(m[2])]; if (m[1] === 's') { it.status = el.value; const v = el.closest('.vitem'); $$('.seg3 label', v).forEach(l => l.className = l.querySelector('input').checked ? 'on ' + l.querySelector('input').value : ''); $('.vbody', v).hidden = el.value !== 'issue'; } else it.note = clip(el.value, 140); return; }
-    if (el.name === 'store') visitDraft.store = el.value; if (el.name === 'date') visitDraft.date = el.value; if (el.name === 'remarks') visitDraft.remarks = el.value; return;
-  }
+  if (d.sbrand) { const st = storeByCode(d.sbrand); if (st) { st.brand = normBrand(el.value); save(); softRefresh(); } return; }
   if (el.name === 'role' && el.closest('form[data-form=login]')) { const f = el.closest('form'); $$('[data-for]', f).forEach(x => x.hidden = x.dataset.for !== el.value); return; }
   if (el.hasAttribute('data-formurl')) { S.desk.formUrl = clip(el.value, 1500); save(); return softRefresh(); }
   if (el.id === 'formXlsx') { const file = el.files[0]; el.value = ''; if (!file) return; (async () => { try { const r = await importFormRows(readSheet(new Uint8Array(await file.arrayBuffer()), file.name), Forms.dir); Forms.last = Object.assign(r, { at: Date.now() }); save(); refresh(); toast(`${r.added} new from the form, ${r.skipped} already in`); } catch (e) { toast(e.message, true); } })(); return; }
