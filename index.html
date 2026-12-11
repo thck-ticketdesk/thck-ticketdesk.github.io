@@ -616,6 +616,10 @@ label.inl input{width:auto}
 .ho-ph{grid-column:1/-1;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .ho-pic{display:grid;grid-template-columns:96px minmax(0,1fr) 34px;gap:8px;align-items:center}.ho-pic img{width:96px;height:72px;object-fit:cover;border-radius:8px;border:1px solid var(--au-line)}
 #hoPics{gap:10px}
+.au-att{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;align-items:end}.au-att label{display:grid;gap:4px;font-size:12.5px;color:var(--au-soft)}.au-att input{width:100%}
+.au-att-t{display:grid;gap:4px;font-size:12.5px;color:var(--au-soft);text-align:center}.au-att-t b{font-size:20px;color:var(--au-ink);padding:6px 0}
+@media (max-width:600px){.au-att{grid-template-columns:repeat(2,minmax(0,1fr))}}
+#auTrain{gap:12px}
 
 </style>
 </head>
@@ -5054,12 +5058,12 @@ const auVerdict = o => !o.graded ? 'Not started' : o.pct >= 85 ? 'Store in good 
 let audit = null;
 function auFresh() {
   const items = {}; AUDIT.forEach(c => c.items.forEach(it => { items[it.id] = it.type === 'temp' ? { value: '', note: '', photos: [] } : { status: null, note: '', photos: [] }; }));
-  return { meta: { store: '', code: '', loc: '', brand: '', date: today(), type: 'Routine', pm: Cloud.me ? Cloud.me.name || '' : '', sm: '' }, critical: '', remarks: '', ack: false, raise: true, open: 'lighting', items, sig: { pm: null, sm: null } };
+  return { meta: { store: '', code: '', loc: '', brand: '', date: today(), type: 'Routine', pm: Cloud.me ? Cloud.me.name || '' : '', sm: '' }, critical: '', remarks: '', ack: false, raise: true, open: 'lighting', items, training: { done: '', topics: '', sm: '', asm: '', hk: '', staff: '', names: '', photos: [] }, sig: { pm: null, sm: null, tr: null } };
 }
 function auLoad() {
   if (audit) return audit;
   audit = auFresh();
-  try { const p = JSON.parse(localStorage.getItem(AU_KEY) || 'null'); if (p && p.items) { const it = audit.items; Object.assign(audit, p); audit.items = Object.assign(it, p.items); audit.sig = Object.assign({ pm: null, sm: null }, p.sig || {}); audit.restored = true; } } catch (e) { }
+  try { const p = JSON.parse(localStorage.getItem(AU_KEY) || 'null'); if (p && p.items) { const it = audit.items; Object.assign(audit, p); audit.items = Object.assign(it, p.items); audit.sig = Object.assign({ pm: null, sm: null, tr: null }, p.sig || {}); audit.training = Object.assign(auFresh().training, p.training || {}); audit.restored = true; } } catch (e) { }
   return audit;
 }
 let auTimer = null;
@@ -5102,8 +5106,22 @@ function auSummaryHTML() {
     <div class="au-bars">${AUDIT.map(c => { const sc = auCatScore(c, audit.items); return `<div class="au-bar"><span>${esc(c.name)}</span><i><b class="${auClass(sc.pct)}" style="width:${sc.pct || 0}%"></b></i><em class="${auClass(sc.pct)}">${sc.pct == null ? '—' : sc.pct + '%'}</em></div>`; }).join('')}</div>`;
 }
 const auTitle = type => type === 'Pre-launch' ? 'Pre-launch / Handover Sheet' : 'Store Maintenance Audit';
-const auSigned = a => !!(a.sig && a.sig.pm && a.sig.sm);
-function auActsHTML() { const ok = auSigned(audit); return `<button type="button" class="btn" data-au="reset" id="auReset">Reset</button><button type="button" class="btn" data-au="pdf" ${ok ? '' : 'disabled'}>${icon('down')}Export PDF</button><button type="button" class="btn primary" data-au="save" ${ok ? '' : 'disabled'}>Save to Ticket Desk</button>${ok ? '' : '<p class="help au-need">Both signatures are needed before the PDF can be exported or the visit saved.</p>'}`; }
+const auSigned = a => !!(a.sig && a.sig.pm && a.sig.sm && (!a.training || a.training.done !== 'yes' || a.sig.tr));
+const AU_TR = [['sm', 'Store manager'], ['asm', 'ASM'], ['hk', 'Housekeeping'], ['staff', 'Staff']];
+const auTrTotal = t => AU_TR.reduce((n, [k]) => n + (Number(t[k]) || 0), 0);
+/* store maintenance training given during the visit: who attended, their sign, and team meeting photos */
+function auTrainHTML() {
+  const t = audit.training, on = t.done === 'yes';
+  return `<h3 class="sec" style="margin:0">Store maintenance training</h3>
+    <div class="f"><span>Training given on this visit?</span><div class="au-seg" style="grid-template-columns:repeat(2,1fr);max-width:320px">${[['yes', 'Yes'], ['no', 'No']].map(([v, l]) => `<button type="button" class="${t.done === v ? 'on ' + (v === 'yes' ? 'ok' : 'na') : ''}" data-au="trDone" data-v="${v}" aria-pressed="${t.done === v}">${l}</button>`).join('')}</div></div>
+    ${on ? `<label class="f">Topics covered<textarea data-autr="topics" maxlength="1000" placeholder="Daily checks, lighting and AC care, reporting problems by QR, housekeeping standards">${esc(t.topics)}</textarea></label>
+    <div class="f"><span>Attendance (number of people)</span><div class="au-att">${AU_TR.map(([k, l]) => `<label>${l}<input type="number" min="0" max="200" step="1" inputmode="numeric" data-autr="${k}" value="${esc(t[k])}" placeholder="0"></label>`).join('')}<div class="au-att-t">Total<b id="auTrTotal">${auTrTotal(t)}</b></div></div></div>
+    <label class="f">Names of attendees <small>optional</small><textarea data-autr="names" maxlength="1000" rows="2" placeholder="One per line or comma separated">${esc(t.names)}</textarea></label>
+    <div class="f"><span>Team meeting photos <small>optional, from camera, gallery or Google Drive</small></span>${t.photos.length ? `<div class="au-strip">${t.photos.map((p, i) => `<div class="au-ph"><img src="${p}" alt=""><button type="button" data-au="trPhDel" data-i="${i}" aria-label="Remove photo">×</button></div>`).join('')}</div>` : ''}
+      <label class="au-tb" style="justify-self:start">${icon('camera')}Add photos${t.photos.length ? ' (' + t.photos.length + ')' : ''}<input type="file" accept="image/*" multiple hidden data-autrphoto="1"></label></div>
+    <div class="sig-grid" style="grid-template-columns:1fr">${sigPadHTML('au-tr', 'Training attended (Store Manager / ASM)', t.sm || t.asm ? 'On behalf of all ' + auTrTotal(t) + ' attendees' : 'On behalf of the attendees', audit.sig.tr)}</div>` : ''}`;
+}
+function auActsHTML() { const ok = auSigned(audit); return `<button type="button" class="btn" data-au="reset" id="auReset">Reset</button><button type="button" class="btn" data-au="pdf" ${ok ? '' : 'disabled'}>${icon('down')}Export PDF</button><button type="button" class="btn primary" data-au="save" ${ok ? '' : 'disabled'}>Save to Ticket Desk</button>${ok ? '' : `<p class="help au-need">${audit.sig.pm && audit.sig.sm ? 'The training attendance signature is needed' : 'Both signatures are needed'} before the PDF can be exported or the visit saved.</p>`}`; }
 function auSigsHTML() { const a = audit; return `<div class="sig-grid">${sigPadHTML('au-pm', 'Auditor / Project Manager', a.meta.pm, a.sig.pm)}${sigPadHTML('au-sm', 'Store Manager (Acknowledged)', a.meta.sm, a.sig.sm)}</div>`; }
 function auTopScore() { const o = auOverall(audit.items); return o.graded ? o.pct + '%' : '--%'; }
 function viewVisit() {
@@ -5128,6 +5146,7 @@ function viewVisit() {
     <label class="au-ack"><input type="checkbox" data-aumeta="ack" ${a.ack ? 'checked' : ''}> I confirm this audit reflects an on-site walkthrough conducted by me on the date above.</label>
     <label class="au-ack"><input type="checkbox" data-aumeta="raise" ${a.raise ? 'checked' : ''}> Raise a ticket for every Attention or Critical item (with its note and photos)</label></div>
   ${m.type === 'Pre-launch' ? `<a class="au-card au-link" href="#handover">${icon('doc')}<span><b>New launch handover</b><small>Asset count (fixtures, lights, keys, equipment) and documents handed over, signed by both sides</small></span></a>` : ''}
+  <div class="au-card" id="auTrain">${auTrainHTML()}</div>
   <div class="au-card"><h3 class="sec" style="margin:0">Signatures</h3><p class="help" style="margin:0">The project manager and the store manager both sign here, on this phone or tablet.</p><div id="auSigs">${auSigsHTML()}</div></div>
   <div class="au-actions" id="auActs">${auActsHTML()}</div>
   <p class="au-foot">Your progress auto-saves on this device while you work.</p></div>`;
@@ -5139,10 +5158,12 @@ function auRedrawScore() { const s = $('#auSum'); if (s) s.innerHTML = auSummary
 
 /* events: kept to the audit page */
 document.addEventListener('click', e => {
-  const sb = e.target.closest('[data-sigact]'); if (sb && audit && sb.closest('#audit')) return sigAction(sb, (k, v) => { const w = k === 'au-pm' ? 'pm' : 'sm'; if (v) v.name = audit.meta[w]; audit.sig[w] = v; auSave(true); $('#auSigs').innerHTML = auSigsHTML(); $('#auActs').innerHTML = auActsHTML(); });
+  const sb = e.target.closest('[data-sigact]'); if (sb && audit && sb.closest('#audit')) return sigAction(sb, (k, v) => { const w = k === 'au-pm' ? 'pm' : k === 'au-tr' ? 'tr' : 'sm'; if (v) v.name = w === 'tr' ? 'Training attendees' : audit.meta[w]; audit.sig[w] = v; auSave(true); if (w === 'tr') $('#auTrain').innerHTML = auTrainHTML(); else $('#auSigs').innerHTML = auSigsHTML(); $('#auActs').innerHTML = auActsHTML(); });
   const b = e.target.closest('[data-au]'); if (!b || !audit || !b.closest('#audit')) return;
   const a = audit, k = b.dataset.au, id = b.dataset.id;
   if (k === 'cat') { const was = a.open; a.open = was === id ? '' : id; auSave(); if (was) auRedrawCat(was); if (a.open) { auRedrawCat(id); const el = $(`.au-cat[data-cat="${id}"]`); if (el) el.scrollIntoView({ block: 'start', behavior: 'smooth' }); } return; }
+  if (k === 'trDone') { a.training.done = a.training.done === b.dataset.v ? '' : b.dataset.v; auSave(); $('#auTrain').innerHTML = auTrainHTML(); $('#auActs').innerHTML = auActsHTML(); return; }
+  if (k === 'trPhDel') { a.training.photos.splice(Number(b.dataset.i), 1); auSave(); $('#auTrain').innerHTML = auTrainHTML(); return; }
   if (k === 'st') { const s = a.items[id]; s.status = s.status === b.dataset.v ? null : b.dataset.v; auSave(); auRedrawCat(auItem(id).cat.id); return; }
   if (k === 'note') { const s = a.items[id]; s.noteOpen = !s.noteOpen; const box = b.closest('.au-item').querySelector('.au-note'); box.classList.toggle('open'); if (box.classList.contains('open')) box.querySelector('textarea').focus(); return; }
   if (k === 'phdel') { a.items[id].photos.splice(Number(b.dataset.i), 1); auSave(); auRedrawCat(auItem(id).cat.id); return; }
@@ -5150,12 +5171,13 @@ document.addEventListener('click', e => {
     if (!b.dataset.armed) { b.dataset.armed = '1'; b.textContent = 'Tap again to confirm'; b.classList.add('danger'); setTimeout(() => { if (b.isConnected) { delete b.dataset.armed; b.textContent = 'Reset'; b.classList.remove('danger'); } }, 3000); return; }
     auClear(); refresh(); toast('Audit cleared'); return;
   }
-  if ((k === 'pdf' || k === 'save') && !auSigned(a)) return toast('Both the project manager and the store manager need to sign first', true);
-  if (k === 'pdf') { savePdf(() => auditPdf(auModel(a), async id => Promise.all(a.items[id].photos.map(auDims)))); return; }
+  if ((k === 'pdf' || k === 'save') && !auSigned(a)) return toast(a.sig.pm && a.sig.sm ? 'The training attendance needs to be signed first' : 'Both the project manager and the store manager need to sign first', true);
+  if (k === 'pdf') { savePdf(() => auditPdf(auModel(a), async id => Promise.all((id === 'training' ? a.training.photos : a.items[id].photos).map(auDims)))); return; }
   if (k === 'save') saveVisit(b);
 });
 document.addEventListener('input', e => {
   const el = e.target; if (!audit || !el.closest || !el.closest('#audit')) return;
+  if (el.dataset.autr) { audit.training[el.dataset.autr] = el.value; auSave(); const tt = $('#auTrTotal'); if (tt) tt.textContent = auTrTotal(audit.training); return; }
   if (el.dataset.aunote) { audit.items[el.dataset.aunote].note = el.value; auSave(); return; }
   if (el.dataset.autemp) { const s = audit.items[el.dataset.autemp]; s.value = el.value; auSave(); const it = auItem(el.dataset.autemp).it, st = gradeTemp(it, s.value), chip = el.closest('.au-temp').querySelector('.au-chip'); chip.className = 'au-chip ' + (st || 'none'); chip.textContent = st ? AU_LABEL[st] : 'Not recorded'; const c = auItem(el.dataset.autemp).cat, head = $(`.au-cat[data-cat="${c.id}"] .au-head`); if (head) { const sc = auCatScore(c, audit.items); head.querySelector('small').textContent = `${sc.graded}/${sc.total} checked`; const p = head.querySelector('.au-pill'); p.className = 'au-pill ' + auClass(sc.pct); p.textContent = sc.pct == null ? '—' : sc.pct + '%'; } auRedrawScore(); return; }
   const f = el.dataset.aumeta; if (!f) return;
@@ -5166,7 +5188,9 @@ document.addEventListener('input', e => {
   auSave();
 });
 document.addEventListener('change', async e => {
-  const el = e.target; if (!audit || !el.dataset || !el.dataset.auphoto) return;
+  const el = e.target; if (!audit || !el.dataset) return;
+  if (el.dataset.autrphoto) { const files = [...el.files]; el.value = ''; for (const f of files) { try { audit.training.photos.push(await auShrink(f)); } catch (x) { toast(`“${f.name || 'Photo'}” could not be read as a picture`, true); } } auSave(); $('#auTrain').innerHTML = auTrainHTML(); return; }
+  if (!el.dataset.auphoto) return;
   const id = el.dataset.auphoto, files = [...el.files]; el.value = '';
   for (const f of files) { try { audit.items[id].photos.push(await auShrink(f)); } catch (x) { toast(`“${f.name || 'Photo'}” could not be read as a picture`, true); } }
   auSave(); auRedrawCat(auItem(id).cat.id);
@@ -5179,7 +5203,8 @@ async function saveVisit(b) {
   if (!validDate(m.date)) return toast('Pick the date of the visit', true);
   const o = auOverall(a.items); if (!o.graded) return toast('Grade at least one checkpoint', true);
   if (!a.ack) return toast('Tick the confirmation that you walked the store', true);
-  if (!auSigned(a)) return toast('Both the project manager and the store manager need to sign first', true);
+  if (!auSigned(a)) return toast('All signatures are needed first', true);
+  if (a.training.done === 'yes' && !auTrTotal(a.training)) return toast('Fill in how many people attended the training', true);
   const flagged = []; AUDIT.forEach(c => c.items.forEach(it => { const s = auStatus(it, a.items[it.id]); if (s === 'attention' || s === 'critical') flagged.push({ c, it, s }); }));
   const raise = a.raise ? flagged : [];
   b.disabled = true; b.textContent = 'Saving…';
@@ -5189,7 +5214,7 @@ async function saveVisit(b) {
     const r = addRequest({ title: `Store visit: ${st.name}`, site: st.name, by, at: m.date, desc: [a.critical && 'Critical issues: ' + a.critical, a.remarks].filter(Boolean).join('\n') });
     r.store = st.code;
     const items = {}; AUDIT.forEach(c => c.items.forEach(it => { const s = a.items[it.id]; if (s.status || s.value !== undefined && s.value !== '' || s.note) items[it.id] = it.type === 'temp' ? { value: s.value, note: clip(s.note, 500) } : { status: s.status, note: clip(s.note, 500) }; }));
-    r.visit = { v: 2, meta: { store: st.name, code: st.code, loc: m.loc, brand: st.brand || '', date: m.date, type: m.type, pm: by, sm: m.sm }, items, critical: clip(a.critical, 2000), remarks: clip(a.remarks, 2000), ack: a.ack, sig: a.sig,
+    r.visit = { v: 2, meta: { store: st.name, code: st.code, loc: m.loc, brand: st.brand || '', date: m.date, type: m.type, pm: by, sm: m.sm }, items, critical: clip(a.critical, 2000), remarks: clip(a.remarks, 2000), ack: a.ack, sig: a.sig, training: a.training.done ? { done: a.training.done, topics: clip(a.training.topics, 1000), sm: Number(a.training.sm) || 0, asm: Number(a.training.asm) || 0, hk: Number(a.training.hk) || 0, staff: Number(a.training.staff) || 0, total: auTrTotal(a.training), names: clip(a.training.names, 1000) } : null,
       score: { pct: o.pct, graded: o.graded, total: o.total, crit: o.crit, cats: Object.fromEntries(AUDIT.map(c => [c.id, auCatScore(c, a.items).pct])) } };
     const tix = {};
     for (const x of raise) {
@@ -5203,6 +5228,7 @@ async function saveVisit(b) {
       await addPhotosTo(owner, ph.map((d, i) => auBlob(d, `${id}-${i + 1}.jpg`)), 'Store visit');
       (owner.photos || []).slice(before).forEach(p => { p.item = id; });
     }
+    if (a.training.done === 'yes' && a.training.photos.length) { const before = (r.photos || []).length; await addPhotosTo(r, a.training.photos.map((d, i) => auBlob(d, `training-${i + 1}.jpg`)), 'Training'); (r.photos || []).slice(before).forEach(p => { p.item = 'training'; }); }
     if (raise.length) r.visit.tickets = Object.fromEntries(Object.entries(tix).map(([k, t]) => [k, t.id]));
     save(); auClear();
     toast(`Visit saved: score ${o.pct}%${raise.length ? `, ${raise.length} ${raise.length === 1 ? 'ticket' : 'tickets'} raised` : ''}`);
@@ -5211,7 +5237,7 @@ async function saveVisit(b) {
 }
 
 /* ---------- PDF: the same report as the audit form ---------- */
-function auModel(a) { return { meta: a.meta, items: a.items, critical: a.critical, remarks: a.remarks, ack: a.ack, sig: a.sig }; }
+function auModel(a) { return { meta: a.meta, items: a.items, critical: a.critical, remarks: a.remarks, ack: a.ack, sig: a.sig, training: a.training.done ? Object.assign({}, a.training, { total: auTrTotal(a.training) }) : null }; }
 function auDims(src) { return new Promise(ok => { const im = new Image(); im.onload = () => ok({ data: src, w: im.width, h: im.height }); im.onerror = () => ok(null); im.src = src; }); }
 async function auditPdf(md, photosFor) {
   const P = await pdfLib(), doc = new P.jsPDF({ unit: 'pt', format: 'a4' }), pageW = doc.internal.pageSize.getWidth(), pageH = doc.internal.pageSize.getHeight(), margin = 40;
@@ -5266,6 +5292,23 @@ async function auditPdf(md, photosFor) {
     }
     y += 6;
   }
+  const tr = md.training;
+  if (tr && tr.done) {
+    ensure(70); doc.setFillColor(244, 247, 249); doc.rect(margin - 6, y - 13, pageW - margin * 2 + 12, 20, 'F'); heading('Store maintenance training', 12); y += 4;
+    if (tr.done !== 'yes') body('No training given on this visit.', 10);
+    else {
+      body(`Attended: ${AU_TR.map(([k, l]) => `${l} ${Number(tr[k]) || 0}`).join(', ')}. Total ${tr.total || auTrTotal(tr)} people.`, 10);
+      if (tr.topics) body('Topics: ' + tr.topics, 10);
+      if (tr.names) body('Attendees: ' + tr.names, 9.3, [90, 98, 108]);
+      const pics = (await photosFor('training') || []).filter(Boolean);
+      if (pics.length) { let x = margin; const tw = 120, th = 90; ensure(th + 8); y += 2; for (const p of pics) { if (x + tw > pageW - margin) { x = margin; y += th + 6; ensure(th + 8); } const k = Math.min(tw / p.w, th / p.h); try { doc.addImage(p.data, 'JPEG', x, y, p.w * k, p.h * k); } catch (e) { } x += tw + 6; } y += th + 8; }
+      const ti = await sigDims(md.sig && md.sig.tr && md.sig.tr.img);
+      ensure(80); y += 46; if (ti) { const k = Math.min(170 / ti.w, 44 / ti.h); doc.addImage(ti.data, 'JPEG', margin, y - 4 - ti.h * k, ti.w * k, ti.h * k); }
+      doc.setDrawColor(180, 188, 196); doc.line(margin, y, margin + 180, y); y += 12; doc.setFontSize(9); doc.setTextColor(120, 128, 138); doc.text('Training attended (Store Manager / ASM, for all attendees)', margin, y); y += 11;
+      if (md.sig && md.sig.tr) { doc.setTextColor(60, 70, 80); doc.text('Signed digitally ' + new Date(md.sig.tr.at).toLocaleString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }), margin, y); y += 11; }
+    }
+    y += 10;
+  }
   ensure(60); heading('Summary', 13); y += 2;
   if (md.critical) { body('Critical issues: ' + md.critical, 10, [179, 38, 30]); y += 4; }
   if (md.remarks) { body('General remarks: ' + md.remarks, 10); y += 4; }
@@ -5285,13 +5328,13 @@ async function visitPdf(r) {
   if (v.v !== 2) return oldVisitPdf(r);
   const owners = [r].concat(reqItems(r));
   const items = {}; AUDIT.forEach(c => c.items.forEach(it => { const s = (v.items || {})[it.id]; items[it.id] = it.type === 'temp' ? { value: s ? s.value : '', note: s ? s.note : '' } : { status: s ? s.status : null, note: s ? s.note : '' }; }));
-  return auditPdf({ meta: v.meta, items, critical: v.critical, remarks: v.remarks, ack: v.ack, sig: v.sig }, async id => Promise.all(owners.flatMap(o => (o.photos || []).filter(p => p.item === id)).slice(0, 8).map(p => imgData(p.id))));
+  return auditPdf({ meta: v.meta, items, critical: v.critical, remarks: v.remarks, ack: v.ack, sig: v.sig, training: v.training }, async id => Promise.all(owners.flatMap(o => (o.photos || []).filter(p => p.item === id)).slice(0, 8).map(p => imgData(p.id))));
 }
 /* visits for the reports page and the Excel file */
 const visitList = () => S.requests.filter(r => r.visit).sort((a, b) => (b.visit.meta ? b.visit.meta.date : b.at).localeCompare(a.visit.meta ? a.visit.meta.date : a.at));
 function visitSheet(list) {
-  return [['Request', 'Date', 'Store code', 'Store', 'Brand', 'Region', 'Visit type', 'Project manager', 'Store manager', 'Score %', 'Checkpoints graded', 'Critical items', 'Tickets raised'].concat(AUDIT.map(c => c.name + ' %'), ['Critical issues', 'Remarks'])]
-    .concat(list.map(r => { const v = r.visit, m = v.meta || {}, sc = v.score || {}, st = storeByCode(r.store) || {}; return [r.id, m.date || r.at, r.store || '', r.site, m.brand || st.brand || '', zoneOfCode(r.store), m.type || '', m.pm || v.by || '', m.sm || '', sc.pct ?? '', sc.graded ?? '', sc.crit ?? '', reqItems(r).length].concat(AUDIT.map(c => sc.cats ? sc.cats[c.id] ?? '' : ''), [v.critical || '', v.remarks || '']); }));
+  return [['Request', 'Date', 'Store code', 'Store', 'Brand', 'Region', 'Visit type', 'Project manager', 'Store manager', 'Score %', 'Checkpoints graded', 'Critical items', 'Tickets raised'].concat(AUDIT.map(c => c.name + ' %'), ['Critical issues', 'Remarks', 'Training given', 'Trained: store manager', 'Trained: ASM', 'Trained: housekeeping', 'Trained: staff', 'Trained: total', 'Training topics'])]
+    .concat(list.map(r => { const v = r.visit, m = v.meta || {}, sc = v.score || {}, st = storeByCode(r.store) || {}; return [r.id, m.date || r.at, r.store || '', r.site, m.brand || st.brand || '', zoneOfCode(r.store), m.type || '', m.pm || v.by || '', m.sm || '', sc.pct ?? '', sc.graded ?? '', sc.crit ?? '', reqItems(r).length].concat(AUDIT.map(c => sc.cats ? sc.cats[c.id] ?? '' : ''), [v.critical || '', v.remarks || ''], (tr => tr ? [tr.done === 'yes' ? 'Yes' : 'No', tr.sm, tr.asm, tr.hk, tr.staff, tr.total, tr.topics] : ['', '', '', '', '', '', ''])(v.training)); }));
 }
 
 /* ---------- new launch handover: asset count and documents handed over to the store, signed by both sides ---------- */
