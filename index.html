@@ -5641,8 +5641,8 @@ const STORE_COLS = [
   ['city', 'City', /city|town/i],
   ['brand', 'Brand (Tommy, CK, CKU, Club A, Tommy SIS)', /brand|banner|^format$|^label$/i],
   ['zone', 'Region (North, East, West, South)', /^zone$|^region\s*\(|n\s*\/\s*e\s*\/\s*w|^direction$/i],
-  ['region', 'Region', /region|zone|state|cluster|^area$/i],
-  ['email', 'Store login email', /e-?mail|login|upn|mail\s*id|user\s*id/i],
+  ['region', 'Cluster / State', /region|zone|state|cluster|^area$/i],
+  ['email', 'Store email', /e-?mail|login|upn|mail\s*id|user\s*id/i],
   ['manager', 'Store manager', /manager|incharge|in-charge|contact\s*person|^sm$/i],
   ['phone', 'Phone', /phone|mobile|contact\s*(no|number)|cell/i]
 ];
@@ -5710,12 +5710,14 @@ function storesFromRows(rows) {
   if (hi < 0) return { error: 'No header row with a store code column was found. The first row should have headings such as Store code, Store name, City, Region, Store login email.' };
   const stores = [], issues = [], seen = {};
   rows.slice(hi + 1).forEach((r, i) => {
-    const g = k => map[k] != null ? r[map[k]] || '' : '', s = normStore({ code: g('code'), name: g('name') || g('code'), city: g('city'), region: g('region'), email: g('email'), manager: g('manager'), phone: g('phone'), brand: g('brand'), zone: zoneGuess({ region: g('zone') || g('region'), city: g('city'), name: g('name') }) });
+    const g = k => map[k] != null ? r[map[k]] || '' : '', s = normStore({ code: g('code'), name: g('name') || g('code'), city: g('city'), region: g('region'), email: g('email'), manager: g('manager'), phone: g('phone'), brand: g('brand'), zone: zoneGuess({ region: g('zone') || g('region'), city: g('city'), name: g('name') }) }), told = zoneGuess({ region: g('zone') }) || ZONES.find(z => z.toLowerCase() === String(g('region')).trim().toLowerCase());
+    if (s.zone && !told) s.zoneGuessed = true;
     const line = hi + i + 2;
     if (!s.code) { if (r.some(Boolean)) issues.push(`Row ${line}: no store code, skipped`); return; }
     if (seen[s.code.toLowerCase()]) { issues.push(`Row ${line}: store code ${s.code} appears again, skipped`); return; }
     if (s.email && emailsOf(s).some(e => !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e))) issues.push(`Row ${line}: ${s.code} has an email that does not look right (${s.email})`);
-    if (!s.email) issues.push(`Row ${line}: ${s.code} has no login email, so its QR form will only work for the desk team`);
+    if (!s.email && !Fire.on) issues.push(`Row ${line}: ${s.code} has no login email, so its QR form will only work for the desk team`);
+    if (Fire.on && !s.zone) issues.push(`Row ${line}: ${s.code} has no region and none could be worked out from the city; set it on the Stores page`);
     seen[s.code.toLowerCase()] = 1; stores.push(s);
   });
   const names = {}; stores.forEach(s => { const k = s.name.toLowerCase(); if (names[k]) { s.name = `${s.name} (${s.code})`; } names[k] = 1; });
@@ -5726,7 +5728,8 @@ function importStores(list, removeMissing) {
   list.forEach(n => {
     const s = storeByCode(n.code);
     if (!s) { S.stores.push(normStore(n)); added++; }
-    else { const before = JSON.stringify(s), keep = normStore(Object.assign({}, s, n)); if (before !== JSON.stringify(keep)) { if (s.name !== keep.name) S.tickets.forEach(t => { if (t.store === s.code || t.site === s.name) { t.site = keep.name; t.store = s.code; } }); Object.assign(s, keep); changed++; } }
+    else { if (n.zoneGuessed && s.zone) n = Object.assign({}, n, { zone: s.zone });  /* a region set by hand wins over a guess from the city */
+      const before = JSON.stringify(s), keep = normStore(Object.assign({}, s, n)); if (before !== JSON.stringify(keep)) { if (s.name !== keep.name) S.tickets.forEach(t => { if (t.store === s.code || t.site === s.name) { t.site = keep.name; t.store = s.code; } }); Object.assign(s, keep); changed++; } }
   });
   if (removeMissing) { const codes = new Set(list.map(s => s.code.toLowerCase())); const before = S.stores.length; S.stores = S.stores.filter(s => codes.has(s.code.toLowerCase())); removed = before - S.stores.length; }
   S.stores.forEach(s => { if (!S.sites.includes(s.name)) S.sites.push(s.name); });
@@ -7333,7 +7336,7 @@ const ACT = {
   retry: () => cloudConnect(),
   cloudSetup: async el => { el.disabled = true; el.textContent = 'Setting up…'; const copy = $('#copyLocal') ? $('#copyLocal').checked : false; try { await cloudSetup(copy); toast(svcName() === 'Firebase' ? 'Ticket Desk is ready' : 'SharePoint is ready'); await cloudConnect(); } catch (e) { el.disabled = false; el.textContent = Fire.on ? 'Set up Ticket Desk now' : 'Set up SharePoint now'; toast('Set-up stopped: ' + (e.code === 'permission-denied' ? 'Firebase refused it. Publish the Ticket Desk rules first (setup guide, Part B).' : e.message) + (e.status === 403 ? '. You need to be an owner of the site, and IT must have approved Sites.Manage.All.' : ''), true); } },
   storeImport: () => $('#storeFile').click(),
-  storeTemplate: () => { downloadBytes('store-list-template.xlsx', xlsxBytes([STORE_COLS.map(c => c[1]), ['S001', 'Andheri West', 'Mumbai', 'West', 'store.s001@yourcompany.com', 'Ritu Sharma', '9800000001'], ['S002', 'Koramangala', 'Bengaluru', 'South', 'store.s002@yourcompany.com', 'Imran Khan', '9800000002']]), XLSX); },
+  storeTemplate: () => { downloadBytes('store-list-template.xlsx', xlsxBytes([STORE_COLS.map(c => c[1]), ['S001', 'Andheri West', 'Mumbai', 'Tommy', 'West', 'Mumbai 1', '', 'Ritu Sharma', '9800000001'], ['S002', 'Koramangala', 'Bengaluru', 'CK', 'South', 'Karnataka', '', 'Imran Khan', '9800000002']]), XLSX); },
   qrPrint: () => { const l = storesShown(); if (!l.length) return; $('#printArea').innerHTML = l.map(storeLabel).join(''); toast(`Preparing ${l.length} labels…`); setTimeout(() => window.print(), 300); },
   qrZip: async el => { const l = storesShown(); el.disabled = true; try { const files = {}; for (let i = 0; i < l.length; i++) { if (i % 20 === 0) el.textContent = `Making ${i + 1} of ${l.length}…`; files[`QR-${safeName(l[i].code)}-${safeName(l[i].name)}.png`] = await storePng(l[i]); } downloadBytes('store-qr-codes.zip', LIB().zipSync(files, { level: 0 }), 'application/zip'); toast(`${l.length} QR images downloaded`); } finally { el.disabled = false; el.innerHTML = icon('down') + 'Download QR images'; } },
   storeLinks: () => { downloadBytes('store-qr-links.xlsx', xlsxBytes([['Store code', 'Store name', 'City', 'Region', 'Store login email', 'QR link'], ...storesShown().map(s => [s.code, s.name, s.city, s.region, s.email, storeUrl(s)])], 'QR links'), XLSX); },
