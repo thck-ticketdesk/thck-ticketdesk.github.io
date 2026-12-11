@@ -587,6 +587,32 @@ label.inl input{width:auto}
 .kprob{border:1px solid var(--line);border-radius:12px;padding:12px 14px 14px;margin:0 0 12px;display:grid;gap:12px;min-width:0}
 .kprob legend{display:flex;align-items:center;gap:10px;padding:0 6px;font-weight:700}
 #kadd{margin-bottom:14px}
+/* signatures */
+.sig-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}@media (max-width:640px){.sig-grid{grid-template-columns:1fr}}
+.sig{border:1px solid var(--au-line,#dce3e8);border-radius:12px;padding:10px;display:grid;gap:8px;background:#fff}
+.sig.done{border-color:#1e8e5a;background:#f3faf6}
+.sig-h{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:13.5px}.sig-h span{color:var(--au-soft,#4b5c6b)}
+.sig canvas{width:100%;height:150px;border:1.5px dashed #b8c4cc;border-radius:8px;background:#fcfdfd;touch-action:none;cursor:crosshair}
+.sig img{max-width:100%;height:110px;object-fit:contain;background:#fff;border-radius:8px}
+.sig-f{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.sig-f .help{flex:1}
+.au-need{grid-column:1/-1;margin:0;text-align:center}
+.au-link{display:flex;align-items:center;gap:12px;text-decoration:none;color:inherit;border-color:#0e4d64}.au-link span{display:grid}.au-link small{color:var(--au-soft)}
+/* handover sheet */
+.ho-sec{margin:10px 0 0}
+.ho-gh{display:flex;justify-content:space-between;align-items:baseline}.ho-gh h3{margin:0;font-size:15px}
+.ho-rows{display:grid;gap:10px}
+.ho-row{display:grid;grid-template-columns:minmax(0,2fr) 80px minmax(0,1.3fr) 34px;gap:6px;padding-bottom:10px;border-bottom:1px solid var(--au-line-soft)}
+.ho-row .ho-det{grid-column:1/3}.ho-row .ho-rem{grid-column:3/5}
+.ho-row input,.ho-row select,.ho-doc input{min-width:0;width:100%}
+.ho-item{font-weight:600}
+.ho-cond.good{color:#1e8e5a}.ho-cond.attention{color:#b4740e}.ho-cond.missing{color:#b3261e}
+.ho-x{border:0;background:none;color:var(--au-soft);cursor:pointer;border-radius:8px;display:grid;place-items:center}.ho-x:hover{background:#fbe7e5;color:#b3261e}
+.ho-doc{display:grid;grid-template-columns:minmax(0,1.6fr) auto minmax(0,1.2fr) 34px;gap:6px;align-items:center;padding:6px 0;border-bottom:1px solid var(--au-line-soft)}
+.ho-seg{display:flex;gap:4px}.ho-seg button{border:1px solid var(--au-line);background:#fff;border-radius:8px;padding:7px 9px;font:inherit;font-size:12.5px;font-weight:600;color:var(--au-soft);cursor:pointer;white-space:nowrap}
+.ho-seg button.on.yes{background:#e6f4ec;border-color:#1e8e5a;color:#1e8e5a}.ho-seg button.on.no{background:#fbe7e5;border-color:#b3261e;color:#b3261e}.ho-seg button.on.na{background:#eef1f3;border-color:#8a97a0;color:#16212e}
+@media (max-width:640px){.ho-doc{grid-template-columns:minmax(0,1fr) 34px}.ho-doc .ho-seg{grid-column:1/-1;grid-row:2}.ho-doc input[data-hod=remarks]{grid-column:1/-1;grid-row:3}.ho-row{grid-template-columns:minmax(0,1fr) 70px 34px}.ho-row .ho-cond{grid-column:1/3;grid-row:2}.ho-row .ho-x{grid-row:1;grid-column:3}.ho-row .ho-det{grid-column:1/-1}.ho-row .ho-rem{grid-column:1/-1}}
+.ho-sum{margin:0;font-size:13.5px}.crit-t{color:#b3261e}
+#handover .au-top{position:static}
 
 </style>
 </head>
@@ -4413,8 +4439,9 @@ function teamNav() {
   const nav = $('.rail nav'); if (!nav) return;
   const add = (h, label, svg) => { if (!nav.querySelector(`a[href="#${h}"]`)) nav.insertAdjacentHTML('beforeend', `<a href="#${h}"><svg class="i" viewBox="0 0 24 24" aria-hidden="true">${svg}</svg>${label}</a>`); };
   add('visit', 'Store visits', '<path d="M5 4h11l3 3v13H5z"/><path d="M8 11l2.5 2.5L16 8"/><path d="M8 17h8"/>');
+  add('handover', 'Launch handover', '<path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 14l2 2 4-4"/>');
   add('reports', 'Reports', '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>');
-  const show = { dashboard: true, tickets: !isVendor(), qr: !isVendor(), visit: isDesk(), reports: isDesk(), settings: true };
+  const show = { dashboard: true, tickets: !isVendor(), qr: !isVendor(), visit: isDesk(), handover: isDesk(), reports: isDesk(), settings: true };
   nav.querySelectorAll('a').forEach(a => { const h = a.getAttribute('href').slice(1); a.hidden = show[h] === false; });
   const d = nav.querySelector('a[href="#dashboard"]'); if (d && isVendor()) d.lastChild.textContent = 'My jobs';
   $$('.topbar [data-act="mailAdd"]').forEach(b => b.hidden = isVendor());
@@ -4799,6 +4826,7 @@ function downloadBlob(blob, name) { const a = document.createElement('a'); a.hre
 /* ---------- reports ---------- */
 const rf = { zone: '', brand: '', from: '', to: '', store: '' };
 const brandOf = t => { const st = storeOf(t); return st ? st.brand || '' : ''; };
+function reportHandovers() { return handoverList().filter(r => { const d = r.handover.meta.date, st = storeByCode(r.store) || {}; return (!rf.zone || zoneOfCode(r.store) === rf.zone) && (!rf.brand || st.brand === rf.brand) && (!rf.from || d >= rf.from) && (!rf.to || d <= rf.to) && (!rf.store || r.store === rf.store || r.site === rf.store); }); }
 function reportVisits() { return visitList().filter(r => { const d = r.visit.meta ? r.visit.meta.date : r.at, st = storeByCode(r.store) || {}; return (!rf.zone || zoneOfCode(r.store) === rf.zone) && (!rf.brand || st.brand === rf.brand) && (!rf.from || d >= rf.from) && (!rf.to || d <= rf.to) && (!rf.store || r.store === rf.store || r.site === rf.store); }); }
 function reportTickets() {
   return S.tickets.filter(t => !t.cancelled && (!rf.zone || zoneOf(t) === rf.zone) && (!rf.brand || brandOf(t) === rf.brand) && (!rf.from || t.raisedAt >= rf.from) && (!rf.to || t.raisedAt <= rf.to) && (!rf.store || t.store === rf.store || t.site === rf.store));
@@ -4816,12 +4844,12 @@ function reportSheets(list) {
     .concat(list.map(t => [t.id, t.raisedAt, t.store || '', t.site, brandOf(t), zoneOf(t), t.category, t.title, t.vendor, stageBy(cur(t).stage).name, closedAt(t) || '', age(t), overallLapse(t), t.quote ?? '', t.approved ?? '', t.final ?? '', t.by || '']));
   const stg = [['Step', 'Times reached', 'Avg days taken', 'Late times']].concat(S.stages.slice(1).map((s, i) => { const l = []; list.forEach(t => steps(t).forEach(x => { if (x.to === s.id) l.push(x); })); return [s.name, l.length, avg1(l.map(x => x.took)), l.filter(x => x.lapse > 0).length]; }));
   return [{ name: 'Tickets', rows: tk }, { name: 'TAT by region', rows: [['Region'].concat(GROUP_HEAD)].concat(groupRows(list, zoneOf)) }, { name: 'By brand', rows: [['Brand'].concat(GROUP_HEAD)].concat(groupRows(list, brandOf)) }, { name: 'By store', rows: [['Store'].concat(GROUP_HEAD)].concat(groupRows(list, t => t.site)) },
-    { name: 'By category', rows: [['Category'].concat(GROUP_HEAD)].concat(groupRows(list, t => t.category)) }, { name: 'By vendor', rows: [['Vendor'].concat(GROUP_HEAD)].concat(groupRows(list, t => t.vendor)) }, { name: 'TAT by step', rows: stg }, { name: 'Store visits', rows: visitSheet(reportVisits()) }];
+    { name: 'By category', rows: [['Category'].concat(GROUP_HEAD)].concat(groupRows(list, t => t.category)) }, { name: 'By vendor', rows: [['Vendor'].concat(GROUP_HEAD)].concat(groupRows(list, t => t.vendor)) }, { name: 'TAT by step', rows: stg }, { name: 'Store visits', rows: visitSheet(reportVisits()) }, { name: 'Launch handovers', rows: handoverSheet(reportHandovers()) }];
 }
 function viewReports() {
   const list = reportTickets(), zones = isPM() ? Team.regions : ZONES, money = n => n == null ? '' : fmtMoney(n);
   const tbl = (head, rows) => `<div class="tbl-wrap"><table class="tbl"><thead><tr>${head.map((h, i) => `<th${i ? ' class="r"' : ''}>${h}</th>`).join('')}</tr></thead><tbody>${rows.slice(0, 12).map(r => `<tr>${r.map((v, i) => `<td${i ? ' class="r num"' : ''}>${i === 7 ? money(v) : esc(v ?? '')}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
-  const visits = reportVisits().slice(0, 30);
+  const visits = reportVisits().slice(0, 30), hos = reportHandovers().slice(0, 30);
   return `<div class="settings wide-set">
   <section class="card"><header><div><h2>Reports</h2><p>${list.length} tickets${rf.zone ? ' in ' + rf.zone : isPM() ? ' in ' + Team.regions.join(', ') : ', all India'}${rf.from || rf.to ? `, raised ${rf.from ? 'from ' + fmtDate(rf.from) : ''}${rf.to ? ' to ' + fmtDate(rf.to) : ''}` : ''}.</p></div></header><div class="body" style="display:grid;gap:12px">
     <div class="filters" style="margin:0"><select data-rf="zone" aria-label="Region">${opts(zones, rf.zone, isPM() ? 'All my regions' : 'All India')}</select>
@@ -4834,7 +4862,8 @@ function viewReports() {
   <section class="card"><header><div><h2>TAT and spend by brand</h2></div></header><div class="body">${tbl(['Brand'].concat(GROUP_HEAD), groupRows(list, brandOf))}</div></section>
   <section class="card"><header><div><h2>Top stores by spend</h2></div></header><div class="body">${tbl(['Store'].concat(GROUP_HEAD), groupRows(list, t => t.site))}</div></section>
   <section class="card"><header><div><h2>Spend by category</h2></div></header><div class="body">${tbl(['Category'].concat(GROUP_HEAD), groupRows(list, t => t.category))}</div></section>
-  <section class="card"><header><div><h2>Store visit reports</h2><p>${visits.length ? 'Latest store audits with their score. Open one to see the tickets it raised.' : 'No visits yet.'}</p></div><div class="tools"><a class="btn" href="#visit">${icon('plus')}New store visit</a></div></header>${visits.length ? `<div class="items">${visits.map(r => `<div class="item"><a href="#request/${encodeURIComponent(r.id)}"><b>${esc(r.site)}${r.visit.score ? ` <span class="au-pill ${auClass(r.visit.score.pct)}">${r.visit.score.pct}%</span>` : ''}</b><span class="sub">${fmtDate(r.visit.meta ? r.visit.meta.date : r.at)}, ${esc(r.visit.meta ? r.visit.meta.type + ', ' + r.visit.meta.pm : r.visit.by || '')}${r.visit.meta && r.visit.meta.brand ? ', ' + esc(r.visit.meta.brand) : ''}, ${reqItems(r).length} tickets</span></a><div class="r"><button class="btn sm" data-act="visitPdf" data-id="${esc(r.id)}">${icon('down')}PDF</button></div></div>`).join('')}</div>` : ''}</section></div>`;
+  <section class="card"><header><div><h2>Store visit reports</h2><p>${visits.length ? 'Latest store audits with their score. Open one to see the tickets it raised.' : 'No visits yet.'}</p></div><div class="tools"><a class="btn" href="#visit">${icon('plus')}New store visit</a></div></header>${visits.length ? `<div class="items">${visits.map(r => `<div class="item"><a href="#request/${encodeURIComponent(r.id)}"><b>${esc(r.site)}${r.visit.score ? ` <span class="au-pill ${auClass(r.visit.score.pct)}">${r.visit.score.pct}%</span>` : ''}</b><span class="sub">${fmtDate(r.visit.meta ? r.visit.meta.date : r.at)}, ${esc(r.visit.meta ? r.visit.meta.type + ', ' + r.visit.meta.pm : r.visit.by || '')}${r.visit.meta && r.visit.meta.brand ? ', ' + esc(r.visit.meta.brand) : ''}, ${reqItems(r).length} tickets</span></a><div class="r"><button class="btn sm" data-act="visitPdf" data-id="${esc(r.id)}">${icon('down')}PDF</button></div></div>`).join('')}</div>` : ''}</section>
+  <section class="card"><header><div><h2>New launch handovers</h2><p>${hos.length ? 'Asset count and documents handed over, signed by both sides.' : 'No handovers yet.'}</p></div><div class="tools"><a class="btn" href="#handover">${icon('plus')}New handover</a></div></header>${hos.length ? `<div class="items">${hos.map(r => { const h = r.handover, t = h.totals || {}; return `<div class="item"><a href="#request/${encodeURIComponent(r.id)}"><b>${esc(r.site)}</b><span class="sub">${fmtDate(h.meta.date)}${h.meta.launch ? ', launch ' + fmtDate(h.meta.launch) : ''}, ${esc(h.meta.pm)} to ${esc(h.meta.sm)}, ${t.items || 0} items, ${t.docs || 0} documents${t.pending ? ', ' + t.pending + ' pending' : ''}</span></a><div class="r"><button class="btn sm" data-act="hoPdf" data-id="${esc(r.id)}">${icon('down')}PDF</button></div></div>`; }).join('')}</div>` : ''}</section></div>`;
 }
 async function maintenancePdf(list) {
   const P = await pdfLib(), doc = new P.jsPDF({ orientation: 'landscape' }), money = n => n == null ? '' : rs(n);
@@ -4875,6 +4904,48 @@ function zoneTools() {
   const count = z => S.stores.filter(s => s.zone === z).length;
   return `<div class="banner${missing ? ' warn' : ''}"><b>Regions:</b> ${ZONES.map(z => `${z} ${count(z)}${pmNames(z) ? ' (' + esc(pmNames(z)) + ')' : ', no PM yet'}`).join(' · ')}${missing ? `. <b>${missing} stores have no region.</b> ${can ? `<button class="btn sm" data-act="zoneFill">Fill ${can} from their city</button>` : ''} <button class="btn sm" data-sf-missing="1" data-act="zoneMissing">Show them</button>` : ''}</div>`;
 }
+
+/* ---------- digital signatures: drawn with a finger or mouse, kept as a small picture with name and time ---------- */
+function sigPadHTML(key, title, name, sig) {
+  return `<div class="sig${sig ? ' done' : ''}" data-sig="${key}"><div class="sig-h"><b>${esc(title)}</b><span>${esc(name || 'Name not filled in')}</span></div>
+    ${sig ? `<img src="${sig.img}" alt="Signature of ${esc(sig.name || title)}"><div class="sig-f"><span class="help">Signed ${new Date(sig.at).toLocaleString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })}</span><button type="button" class="btn sm" data-sigact="redo" data-sigk="${key}">Sign again</button></div>`
+    : `<canvas data-sigc="${key}" aria-label="Sign here"></canvas><div class="sig-f"><span class="help">Sign inside the box</span><button type="button" class="btn sm" data-sigact="clear" data-sigk="${key}">Clear</button><button type="button" class="btn sm primary" data-sigact="ok" data-sigk="${key}">Confirm signature</button></div>`}</div>`;
+}
+/* drawing: pointer events on any signature box on the page */
+const sigInk = new WeakMap();
+function sigCtx(c) {
+  if (!c.dataset.ready) { const r = c.getBoundingClientRect(), k = window.devicePixelRatio || 1; c.width = Math.round(r.width * k); c.height = Math.round(r.height * k); const x = c.getContext('2d'); x.scale(k, k); x.lineWidth = 2.2; x.lineCap = 'round'; x.lineJoin = 'round'; x.strokeStyle = '#10213a'; c.dataset.ready = '1'; sigInk.set(c, 0); }
+  return c.getContext('2d');
+}
+document.addEventListener('pointerdown', e => {
+  const c = e.target.closest && e.target.closest('canvas[data-sigc]'); if (!c) return;
+  e.preventDefault(); const x = sigCtx(c), r = c.getBoundingClientRect(); c.setPointerCapture(e.pointerId);
+  x.beginPath(); x.moveTo(e.clientX - r.left, e.clientY - r.top); x.lineTo(e.clientX - r.left + 0.1, e.clientY - r.top + 0.1); x.stroke(); c.dataset.drawing = '1';
+});
+document.addEventListener('pointermove', e => {
+  const c = e.target.closest && e.target.closest('canvas[data-sigc]'); if (!c || !c.dataset.drawing) return;
+  const x = c.getContext('2d'), r = c.getBoundingClientRect(); x.lineTo(e.clientX - r.left, e.clientY - r.top); x.stroke(); sigInk.set(c, (sigInk.get(c) || 0) + 1);
+});
+document.addEventListener('pointerup', e => { $$('canvas[data-sigc][data-drawing]').forEach(c => delete c.dataset.drawing); });
+/* the signature trimmed to the ink and shrunk, so it stays small enough to keep with the record */
+function sigImage(c) {
+  if ((sigInk.get(c) || 0) < 8) return null;
+  const x = c.getContext('2d'), w = c.width, h = c.height, d = x.getImageData(0, 0, w, h).data; let x0 = w, y0 = h, x1 = 0, y1 = 0;
+  for (let yy = 0; yy < h; yy += 2) for (let xx = 0; xx < w; xx += 2) if (d[(yy * w + xx) * 4 + 3] > 20) { if (xx < x0) x0 = xx; if (xx > x1) x1 = xx; if (yy < y0) y0 = yy; if (yy > y1) y1 = yy; }
+  if (x1 - x0 < 20 || y1 - y0 < 8) return null;
+  const pad = 8, sw = x1 - x0 + pad * 2, sh = y1 - y0 + pad * 2, k = Math.min(1, 420 / sw, 150 / sh), o = document.createElement('canvas');
+  o.width = Math.round(sw * k); o.height = Math.round(sh * k); const ox = o.getContext('2d'); ox.fillStyle = '#fff'; ox.fillRect(0, 0, o.width, o.height);
+  ox.drawImage(c, x0 - pad, y0 - pad, sw, sh, 0, 0, o.width, o.height);
+  return o.toDataURL('image/jpeg', 0.85);
+}
+/* one handler for every page that has signatures: it calls back with (key, value) */
+function sigAction(b, set) {
+  const k = b.dataset.sigk, a = b.dataset.sigact, c = $(`canvas[data-sigc="${k}"]`);
+  if (a === 'clear' && c) { sigCtx(c).clearRect(0, 0, c.width, c.height); sigInk.set(c, 0); return; }
+  if (a === 'redo') return set(k, null);
+  if (a === 'ok' && c) { const img = sigImage(c); if (!img) return toast('Sign inside the box first', true); set(k, { img, at: new Date().toISOString() }); }
+}
+function sigDims(src) { return new Promise(ok => { if (!src) return ok(null); const im = new Image(); im.onload = () => ok({ data: src, w: im.width, h: im.height }); im.onerror = () => ok(null); im.src = src; }); }
 
 /* ---------- store visit: the Store Maintenance Audit (same checklist, scoring and PDF as the RetailFM audit form) ---------- */
 const AUDIT = [
@@ -4980,16 +5051,16 @@ const auVerdict = o => !o.graded ? 'Not started' : o.pct >= 85 ? 'Store in good 
 let audit = null;
 function auFresh() {
   const items = {}; AUDIT.forEach(c => c.items.forEach(it => { items[it.id] = it.type === 'temp' ? { value: '', note: '', photos: [] } : { status: null, note: '', photos: [] }; }));
-  return { meta: { store: '', code: '', loc: '', brand: '', date: today(), type: 'Routine', pm: Cloud.me ? Cloud.me.name || '' : '', sm: '' }, critical: '', remarks: '', ack: false, raise: true, open: 'lighting', items };
+  return { meta: { store: '', code: '', loc: '', brand: '', date: today(), type: 'Routine', pm: Cloud.me ? Cloud.me.name || '' : '', sm: '' }, critical: '', remarks: '', ack: false, raise: true, open: 'lighting', items, sig: { pm: null, sm: null } };
 }
 function auLoad() {
   if (audit) return audit;
   audit = auFresh();
-  try { const p = JSON.parse(localStorage.getItem(AU_KEY) || 'null'); if (p && p.items) { const it = audit.items; Object.assign(audit, p); audit.items = Object.assign(it, p.items); audit.restored = true; } } catch (e) { }
+  try { const p = JSON.parse(localStorage.getItem(AU_KEY) || 'null'); if (p && p.items) { const it = audit.items; Object.assign(audit, p); audit.items = Object.assign(it, p.items); audit.sig = Object.assign({ pm: null, sm: null }, p.sig || {}); audit.restored = true; } } catch (e) { }
   return audit;
 }
 let auTimer = null;
-function auSave() { clearTimeout(auTimer); auTimer = setTimeout(() => { try { const c = Object.assign({}, audit); delete c.restored; localStorage.setItem(AU_KEY, JSON.stringify(c)); } catch (e) { /* photos too big for this device: keep working in memory */ } }, 350); }
+function auSave(now) { clearTimeout(auTimer); const go = () => { try { const c = Object.assign({}, audit); delete c.restored; localStorage.setItem(AU_KEY, JSON.stringify(c)); } catch (e) { /* photos too big for this device: keep working in memory */ } }; if (now) go(); else auTimer = setTimeout(go, 350); }
 function auClear() { try { localStorage.removeItem(AU_KEY); } catch (e) { } audit = null; }
 
 /* pictures shrunk to 1000 px wide, as in the audit form, so a phone keeps a whole visit */
@@ -5027,12 +5098,16 @@ function auSummaryHTML() {
   return `<div class="au-sum-top">${auRing(o.graded ? o.pct : 0, true)}<div><div class="au-kicker">STORE SCORE</div><div class="au-verdict ${o.graded ? auClass(o.pct) : ''}">${auVerdict(o)}</div><div class="au-detail">${o.graded} of ${o.total} checkpoints graded</div>${o.crit ? `<div class="au-crit">${o.crit} critical issue${o.crit > 1 ? 's' : ''} flagged</div>` : ''}</div></div>
     <div class="au-bars">${AUDIT.map(c => { const sc = auCatScore(c, audit.items); return `<div class="au-bar"><span>${esc(c.name)}</span><i><b class="${auClass(sc.pct)}" style="width:${sc.pct || 0}%"></b></i><em class="${auClass(sc.pct)}">${sc.pct == null ? '—' : sc.pct + '%'}</em></div>`; }).join('')}</div>`;
 }
+const auTitle = type => type === 'Pre-launch' ? 'Pre-launch / Handover Sheet' : 'Store Maintenance Audit';
+const auSigned = a => !!(a.sig && a.sig.pm && a.sig.sm);
+function auActsHTML() { const ok = auSigned(audit); return `<button type="button" class="btn" data-au="reset" id="auReset">Reset</button><button type="button" class="btn" data-au="pdf" ${ok ? '' : 'disabled'}>${icon('down')}Export PDF</button><button type="button" class="btn primary" data-au="save" ${ok ? '' : 'disabled'}>Save to Ticket Desk</button>${ok ? '' : '<p class="help au-need">Both signatures are needed before the PDF can be exported or the visit saved.</p>'}`; }
+function auSigsHTML() { const a = audit; return `<div class="sig-grid">${sigPadHTML('au-pm', 'Auditor / Project Manager', a.meta.pm, a.sig.pm)}${sigPadHTML('au-sm', 'Store Manager (Acknowledged)', a.meta.sm, a.sig.sm)}</div>`; }
 function auTopScore() { const o = auOverall(audit.items); return o.graded ? o.pct + '%' : '--%'; }
 function viewVisit() {
   const a = auLoad(), m = a.meta, mine = S.stores.slice().sort((x, y) => x.name.localeCompare(y.name));
   const o = auOverall(a.items);
   return `<div class="audit" id="audit">
-  <div class="au-top"><div><h2>Store Maintenance Audit</h2><p>Fill checklist · auto-scored</p></div><div class="au-mini">${auRing(o.graded ? o.pct : 0)}<b id="auTop">${auTopScore()}</b></div></div>
+  <div class="au-top"><div><h2 id="auTitle">${auTitle(m.type)}</h2><p>Fill checklist · auto-scored</p></div><div class="au-mini">${auRing(o.graded ? o.pct : 0)}<b id="auTop">${auTopScore()}</b></div></div>
   ${a.restored ? '<p class="au-restored">Draft restored from this device</p>' : ''}
   <div class="au-card au-meta">
     <label class="f">Store name / code<input type="text" list="dl-austores" data-aumeta="store" value="${esc(m.store)}" placeholder="e.g. MG Road – 014" autocomplete="off"></label>
@@ -5049,7 +5124,9 @@ function viewVisit() {
     <label class="f">General remarks<textarea data-aumeta="remarks" maxlength="2000">${esc(a.remarks)}</textarea></label>
     <label class="au-ack"><input type="checkbox" data-aumeta="ack" ${a.ack ? 'checked' : ''}> I confirm this audit reflects an on-site walkthrough conducted by me on the date above.</label>
     <label class="au-ack"><input type="checkbox" data-aumeta="raise" ${a.raise ? 'checked' : ''}> Raise a ticket for every Attention or Critical item (with its note and photos)</label></div>
-  <div class="au-actions"><button type="button" class="btn" data-au="reset" id="auReset">Reset</button><button type="button" class="btn" data-au="pdf">${icon('down')}Export PDF</button><button type="button" class="btn primary" data-au="save">Save to Ticket Desk</button></div>
+  ${m.type === 'Pre-launch' ? `<a class="au-card au-link" href="#handover">${icon('doc')}<span><b>New launch handover</b><small>Asset count (fixtures, lights, keys, equipment) and documents handed over, signed by both sides</small></span></a>` : ''}
+  <div class="au-card"><h3 class="sec" style="margin:0">Signatures</h3><p class="help" style="margin:0">The project manager and the store manager both sign here, on this phone or tablet.</p><div id="auSigs">${auSigsHTML()}</div></div>
+  <div class="au-actions" id="auActs">${auActsHTML()}</div>
   <p class="au-foot">Your progress auto-saves on this device while you work.</p></div>`;
 }
 function auStoreOf(v) { v = String(v || '').trim().toLowerCase(); if (!v) return null; return S.stores.find(s => `${s.name} – ${s.code}`.toLowerCase() === v || s.code.toLowerCase() === v || s.name.toLowerCase() === v) || null; }
@@ -5059,6 +5136,7 @@ function auRedrawScore() { const s = $('#auSum'); if (s) s.innerHTML = auSummary
 
 /* events: kept to the audit page */
 document.addEventListener('click', e => {
+  const sb = e.target.closest('[data-sigact]'); if (sb && audit && sb.closest('#audit')) return sigAction(sb, (k, v) => { const w = k === 'au-pm' ? 'pm' : 'sm'; if (v) v.name = audit.meta[w]; audit.sig[w] = v; auSave(true); $('#auSigs').innerHTML = auSigsHTML(); $('#auActs').innerHTML = auActsHTML(); });
   const b = e.target.closest('[data-au]'); if (!b || !audit || !b.closest('#audit')) return;
   const a = audit, k = b.dataset.au, id = b.dataset.id;
   if (k === 'cat') { const was = a.open; a.open = was === id ? '' : id; auSave(); if (was) auRedrawCat(was); if (a.open) { auRedrawCat(id); const el = $(`.au-cat[data-cat="${id}"]`); if (el) el.scrollIntoView({ block: 'start', behavior: 'smooth' }); } return; }
@@ -5069,6 +5147,7 @@ document.addEventListener('click', e => {
     if (!b.dataset.armed) { b.dataset.armed = '1'; b.textContent = 'Tap again to confirm'; b.classList.add('danger'); setTimeout(() => { if (b.isConnected) { delete b.dataset.armed; b.textContent = 'Reset'; b.classList.remove('danger'); } }, 3000); return; }
     auClear(); refresh(); toast('Audit cleared'); return;
   }
+  if ((k === 'pdf' || k === 'save') && !auSigned(a)) return toast('Both the project manager and the store manager need to sign first', true);
   if (k === 'pdf') { savePdf(() => auditPdf(auModel(a), async id => Promise.all(a.items[id].photos.map(auDims)))); return; }
   if (k === 'save') saveVisit(b);
 });
@@ -5078,6 +5157,8 @@ document.addEventListener('input', e => {
   if (el.dataset.autemp) { const s = audit.items[el.dataset.autemp]; s.value = el.value; auSave(); const it = auItem(el.dataset.autemp).it, st = gradeTemp(it, s.value), chip = el.closest('.au-temp').querySelector('.au-chip'); chip.className = 'au-chip ' + (st || 'none'); chip.textContent = st ? AU_LABEL[st] : 'Not recorded'; const c = auItem(el.dataset.autemp).cat, head = $(`.au-cat[data-cat="${c.id}"] .au-head`); if (head) { const sc = auCatScore(c, audit.items); head.querySelector('small').textContent = `${sc.graded}/${sc.total} checked`; const p = head.querySelector('.au-pill'); p.className = 'au-pill ' + auClass(sc.pct); p.textContent = sc.pct == null ? '—' : sc.pct + '%'; } auRedrawScore(); return; }
   const f = el.dataset.aumeta; if (!f) return;
   if (f === 'ack' || f === 'raise') audit[f] = el.checked; else if (f === 'critical' || f === 'remarks') audit[f] = el.value; else audit.meta[f] = el.value;
+  if (f === 'type') { const t = $('#auTitle'); if (t) t.textContent = auTitle(el.value); audit.meta.type = el.value; auSave(); const y = scrollY; renderView('visit'); scrollTo(0, y); return; }
+  if ((f === 'pm' || f === 'sm') && !audit.sig[f]) { const h = $(`[data-sig="au-${f}"] .sig-h span`); if (h) h.textContent = el.value || 'Name not filled in'; }
   if (f === 'store') { const st = auStoreOf(el.value); if (st) { audit.meta.code = st.code; audit.meta.brand = st.brand || ''; if (st.city) { audit.meta.loc = st.city; const l = $('[data-aumeta="loc"]'); if (l) l.value = st.city; } } else audit.meta.code = ''; const i = $('#auStoreInfo'); if (i) i.innerHTML = auStoreInfo(); }
   auSave();
 });
@@ -5095,6 +5176,7 @@ async function saveVisit(b) {
   if (!validDate(m.date)) return toast('Pick the date of the visit', true);
   const o = auOverall(a.items); if (!o.graded) return toast('Grade at least one checkpoint', true);
   if (!a.ack) return toast('Tick the confirmation that you walked the store', true);
+  if (!auSigned(a)) return toast('Both the project manager and the store manager need to sign first', true);
   const flagged = []; AUDIT.forEach(c => c.items.forEach(it => { const s = auStatus(it, a.items[it.id]); if (s === 'attention' || s === 'critical') flagged.push({ c, it, s }); }));
   const raise = a.raise ? flagged : [];
   b.disabled = true; b.textContent = 'Saving…';
@@ -5104,7 +5186,7 @@ async function saveVisit(b) {
     const r = addRequest({ title: `Store visit: ${st.name}`, site: st.name, by, at: m.date, desc: [a.critical && 'Critical issues: ' + a.critical, a.remarks].filter(Boolean).join('\n') });
     r.store = st.code;
     const items = {}; AUDIT.forEach(c => c.items.forEach(it => { const s = a.items[it.id]; if (s.status || s.value !== undefined && s.value !== '' || s.note) items[it.id] = it.type === 'temp' ? { value: s.value, note: clip(s.note, 500) } : { status: s.status, note: clip(s.note, 500) }; }));
-    r.visit = { v: 2, meta: { store: st.name, code: st.code, loc: m.loc, brand: st.brand || '', date: m.date, type: m.type, pm: by, sm: m.sm }, items, critical: clip(a.critical, 2000), remarks: clip(a.remarks, 2000), ack: a.ack,
+    r.visit = { v: 2, meta: { store: st.name, code: st.code, loc: m.loc, brand: st.brand || '', date: m.date, type: m.type, pm: by, sm: m.sm }, items, critical: clip(a.critical, 2000), remarks: clip(a.remarks, 2000), ack: a.ack, sig: a.sig,
       score: { pct: o.pct, graded: o.graded, total: o.total, crit: o.crit, cats: Object.fromEntries(AUDIT.map(c => [c.id, auCatScore(c, a.items).pct])) } };
     const tix = {};
     for (const x of raise) {
@@ -5126,7 +5208,7 @@ async function saveVisit(b) {
 }
 
 /* ---------- PDF: the same report as the audit form ---------- */
-function auModel(a) { return { meta: a.meta, items: a.items, critical: a.critical, remarks: a.remarks, ack: a.ack }; }
+function auModel(a) { return { meta: a.meta, items: a.items, critical: a.critical, remarks: a.remarks, ack: a.ack, sig: a.sig }; }
 function auDims(src) { return new Promise(ok => { const im = new Image(); im.onload = () => ok({ data: src, w: im.width, h: im.height }); im.onerror = () => ok(null); im.src = src; }); }
 async function auditPdf(md, photosFor) {
   const P = await pdfLib(), doc = new P.jsPDF({ unit: 'pt', format: 'a4' }), pageW = doc.internal.pageSize.getWidth(), pageH = doc.internal.pageSize.getHeight(), margin = 40;
@@ -5137,7 +5219,7 @@ async function auditPdf(md, photosFor) {
   const heading = (t, s) => { ensure(s + 10); doc.setFont('helvetica', 'bold'); doc.setFontSize(s); doc.setTextColor(20, 20, 30); doc.text(t, margin, y); y += s * 1.1; };
   const body = (t, s, c, w) => { doc.setFont('helvetica', 'normal'); doc.setFontSize(s || 10); const cc = c || [40, 48, 58]; doc.setTextColor(cc[0], cc[1], cc[2]); doc.splitTextToSize(t, w || pageW - margin * 2).forEach(l => { ensure((s || 10) * 1.4); doc.text(l, margin, y); y += (s || 10) * 1.35; }); };
   const items = md.items || {}, o = auOverall(items), m = md.meta || {}, sc = pc(o.pct);
-  heading('Store Maintenance Audit Report', 18); y += 4;
+  heading(m.type === 'Pre-launch' ? 'Pre-launch / Handover Sheet' : 'Store Maintenance Audit Report', 18); y += 4;
   doc.setFontSize(9); doc.setTextColor(110, 120, 130); doc.text(S.org, pageW - margin, margin, { align: 'right' });
   doc.setDrawColor(220, 225, 230); doc.line(margin, y, pageW - margin, y); y += 16;
   doc.setFont('helvetica', 'normal'); doc.setFontSize(10.5); doc.setTextColor(70, 80, 90);
@@ -5185,10 +5267,14 @@ async function auditPdf(md, photosFor) {
   if (md.critical) { body('Critical issues: ' + md.critical, 10, [179, 38, 30]); y += 4; }
   if (md.remarks) { body('General remarks: ' + md.remarks, 10); y += 4; }
   ensure(30); doc.setFont('helvetica', 'normal'); doc.setFontSize(9.5); doc.setTextColor(90, 98, 108); doc.text(`Confirmed as on-site walkthrough: ${md.ack ? 'Yes' : 'Not confirmed'}`, margin, y); y += 34;
-  ensure(40); doc.setDrawColor(180, 188, 196); doc.line(margin, y, margin + 180, y); doc.line(margin + 220, y, margin + 400, y); y += 12;
-  doc.setFontSize(9); doc.setTextColor(120, 128, 138); doc.text('Auditor / Project Manager', margin, y); doc.text('Store Manager (Acknowledged)', margin + 220, y);
+  const sg = md.sig || {}, ims = await Promise.all([sigDims(sg.pm && sg.pm.img), sigDims(sg.sm && sg.sm.img)]);
+  ensure(110); y += 56;
+  ims.forEach((im, i) => { if (!im) return; const k = Math.min(170 / im.w, 54 / im.h); doc.addImage(im.data, 'JPEG', margin + i * 220, y - 4 - im.h * k, im.w * k, im.h * k); });
+  doc.setDrawColor(180, 188, 196); doc.line(margin, y, margin + 180, y); doc.line(margin + 220, y, margin + 400, y); y += 12;
+  doc.setFontSize(9); doc.setTextColor(120, 128, 138); doc.text('Auditor / Project Manager', margin, y); doc.text('Store Manager (Acknowledged)', margin + 220, y); y += 11;
+  doc.setTextColor(60, 70, 80); [[sg.pm, m.pm], [sg.sm, m.sm]].forEach(([s, nm], i) => { doc.text(nm || '', margin + i * 220, y); if (s) doc.text('Signed digitally ' + new Date(s.at).toLocaleString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }), margin + i * 220, y + 11); });
   const slug = String(m.store || 'store').replace(/[^a-z0-9]+/gi, '_').slice(0, 30);
-  return { doc, name: `Store_Audit_${slug}_${m.date || today()}.pdf` };
+  return { doc, name: `${m.type === 'Pre-launch' ? 'Prelaunch_Handover' : 'Store_Audit'}_${slug}_${m.date || today()}.pdf` };
 }
 /* PDF of a saved visit: photos come from the visit record and the tickets it raised */
 async function visitPdf(r) {
@@ -5196,13 +5282,182 @@ async function visitPdf(r) {
   if (v.v !== 2) return oldVisitPdf(r);
   const owners = [r].concat(reqItems(r));
   const items = {}; AUDIT.forEach(c => c.items.forEach(it => { const s = (v.items || {})[it.id]; items[it.id] = it.type === 'temp' ? { value: s ? s.value : '', note: s ? s.note : '' } : { status: s ? s.status : null, note: s ? s.note : '' }; }));
-  return auditPdf({ meta: v.meta, items, critical: v.critical, remarks: v.remarks, ack: v.ack }, async id => Promise.all(owners.flatMap(o => (o.photos || []).filter(p => p.item === id)).slice(0, 8).map(p => imgData(p.id))));
+  return auditPdf({ meta: v.meta, items, critical: v.critical, remarks: v.remarks, ack: v.ack, sig: v.sig }, async id => Promise.all(owners.flatMap(o => (o.photos || []).filter(p => p.item === id)).slice(0, 8).map(p => imgData(p.id))));
 }
 /* visits for the reports page and the Excel file */
 const visitList = () => S.requests.filter(r => r.visit).sort((a, b) => (b.visit.meta ? b.visit.meta.date : b.at).localeCompare(a.visit.meta ? a.visit.meta.date : a.at));
 function visitSheet(list) {
   return [['Request', 'Date', 'Store code', 'Store', 'Brand', 'Region', 'Visit type', 'Project manager', 'Store manager', 'Score %', 'Checkpoints graded', 'Critical items', 'Tickets raised'].concat(AUDIT.map(c => c.name + ' %'), ['Critical issues', 'Remarks'])]
     .concat(list.map(r => { const v = r.visit, m = v.meta || {}, sc = v.score || {}, st = storeByCode(r.store) || {}; return [r.id, m.date || r.at, r.store || '', r.site, m.brand || st.brand || '', zoneOfCode(r.store), m.type || '', m.pm || v.by || '', m.sm || '', sc.pct ?? '', sc.graded ?? '', sc.crit ?? '', reqItems(r).length].concat(AUDIT.map(c => sc.cats ? sc.cats[c.id] ?? '' : ''), [v.critical || '', v.remarks || '']); }));
+}
+
+/* ---------- new launch handover: asset count and documents handed over to the store, signed by both sides ---------- */
+const HO_GROUPS = [
+  { id: 'fix', name: 'Fixtures', rows: [['Wall bays', 'Size, finish'], ['Floor fixtures', 'Gondolas, mid-floor units'], ['Hang bars', 'Length, finish'], ['Tables', 'Display / cash wrap'], ['Stools', ''], ['Shelves', 'Glass / wood'], ['Trial room mirrors', 'Size'], ['Seating / couches', '']] },
+  { id: 'light', name: 'Lighting', rows: [['Track / spot lights', 'Wattage, make'], ['Panel / down lights', 'Wattage, make'], ['Fixture and back-lit lights', ''], ['Facade / signage lights', ''], ['Emergency / exit lights', '']] },
+  { id: 'equip', name: 'Equipment and systems', rows: [['AC units', 'Make, tonnage, type (split / cassette / ducted)'], ['Fans', 'Make, type'], ['CCTV cameras', 'Make, count by zone'], ['DVR / NVR', 'Make, channels, storage'], ['Anti-theft (EAS) system', 'Make, pedestals'], ['Footfall counters', 'Make, location'], ['Music system / speakers', ''], ['Fire extinguishers', 'Type, capacity, expiry']] },
+  { id: 'keys', name: 'Keys', rows: [['Shutter keys', ''], ['Main door keys', ''], ['Trial room keys', ''], ['Cabinet / drawer keys', ''], ['Electrical panel keys', '']] }
+];
+const HO_DOCS = ['As-built drawings (civil, electrical, HVAC)', 'Electrical single-line diagram and load details', 'Electrical test and earthing report', 'Fire NOC / fire safety certificate', 'Fire extinguisher refill and test records', 'AC warranty and service (AMC) contract',
+  'Equipment warranty cards and manuals', 'CCTV / DVR login details', 'Footfall counter and EAS setup details', 'Snag list (closed)', 'Keys register', 'Vendor and AMC contact list', 'Completion / handover certificate'];
+const HO_COND = [['', 'Condition'], ['good', 'Good'], ['attention', 'Needs attention'], ['missing', 'Missing / short']];
+const HO_DOCST = [['yes', 'Handed over'], ['no', 'Pending'], ['na', 'N/A']];
+const HO_KEY = 'td_handover_v1';
+let hand = null;
+function hoFresh() {
+  return { meta: { store: '', code: '', loc: '', brand: '', date: today(), launch: '', pm: Cloud.me ? Cloud.me.name || '' : '', sm: '', contractor: '' }, remarks: '',
+    groups: HO_GROUPS.map(g => ({ id: g.id, name: g.name, rows: g.rows.map(([item, hint]) => ({ item, hint, details: '', qty: '', cond: '', remarks: '' })) })),
+    docs: HO_DOCS.map(doc => ({ doc, st: '', remarks: '' })), sig: { pm: null, sm: null } };
+}
+function hoLoad() { if (hand) return hand; hand = hoFresh(); try { const p = JSON.parse(localStorage.getItem(HO_KEY) || 'null'); if (p && p.groups) { Object.assign(hand, p); hand.restored = true; } } catch (e) { } return hand; }
+let hoTimer = null;
+function hoSave(now) { clearTimeout(hoTimer); const go = () => { try { const c = Object.assign({}, hand); delete c.restored; localStorage.setItem(HO_KEY, JSON.stringify(c)); } catch (e) { } }; if (now) go(); else hoTimer = setTimeout(go, 300); }
+function hoClear() { try { localStorage.removeItem(HO_KEY); } catch (e) { } hand = null; }
+const hoSigned = h => !!(h.sig && h.sig.pm && h.sig.sm);
+const hoTotals = h => { const rows = h.groups.flatMap(g => g.rows).filter(r => r.item && r.qty !== ''); return { items: rows.length, qty: rows.reduce((n, r) => n + (Number(r.qty) || 0), 0), issues: rows.filter(r => r.cond === 'attention' || r.cond === 'missing').length, docs: h.docs.filter(d => d.st === 'yes').length, pending: h.docs.filter(d => d.st === 'no').length }; };
+
+function hoRowHTML(gi, ri, r) {
+  return `<div class="ho-row" data-g="${gi}" data-r="${ri}"><input type="text" class="ho-item" data-hof="item" value="${esc(r.item)}" placeholder="Item" maxlength="80" aria-label="Item">
+    <input type="number" class="ho-qty" data-hof="qty" value="${esc(r.qty)}" min="0" step="1" inputmode="numeric" placeholder="Qty" aria-label="Quantity of ${esc(r.item)}">
+    <select class="ho-cond ${r.cond}" data-hof="cond" aria-label="Condition of ${esc(r.item)}">${HO_COND.map(([v, l]) => `<option value="${v}"${v === r.cond ? ' selected' : ''}>${l}</option>`).join('')}</select>
+    <button type="button" class="ho-x" data-ho="rowRm" aria-label="Remove ${esc(r.item || 'row')}">${icon('x')}</button>
+    <input type="text" class="ho-det" data-hof="details" value="${esc(r.details)}" placeholder="${esc(r.hint ? 'Details: ' + r.hint : 'Details: make, model, size')}" maxlength="160" aria-label="Details of ${esc(r.item)}">
+    <input type="text" class="ho-rem" data-hof="remarks" value="${esc(r.remarks)}" placeholder="Remarks" maxlength="200" aria-label="Remarks for ${esc(r.item)}"></div>`;
+}
+function hoGroupHTML(g, gi) {
+  const n = g.rows.filter(r => r.qty !== '').length;
+  return `<section class="au-card ho-group" data-gi="${gi}"><div class="ho-gh"><h3>${esc(g.name)}</h3><span class="help">${n}/${g.rows.length} counted</span></div>
+    <div class="ho-rows">${g.rows.map((r, ri) => hoRowHTML(gi, ri, r)).join('')}</div>
+    <button type="button" class="btn sm" data-ho="rowAdd" data-g="${gi}">${icon('plus')}Add item to ${esc(g.name.toLowerCase())}</button></section>`;
+}
+function hoDocsHTML() {
+  return hand.docs.map((d, i) => `<div class="ho-doc" data-d="${i}"><input type="text" data-hod="doc" value="${esc(d.doc)}" maxlength="120" aria-label="Document"><div class="ho-seg">${HO_DOCST.map(([v, l]) => `<button type="button" class="${d.st === v ? 'on ' + v : ''}" data-ho="docSt" data-d="${i}" data-v="${v}" aria-pressed="${d.st === v}">${l}</button>`).join('')}</div>
+    <input type="text" data-hod="remarks" value="${esc(d.remarks)}" placeholder="Copies, file location, remarks" maxlength="200" aria-label="Remarks for ${esc(d.doc)}"><button type="button" class="ho-x" data-ho="docRm" data-d="${i}" aria-label="Remove ${esc(d.doc)}">${icon('x')}</button></div>`).join('');
+}
+function hoSigsHTML() { return `<div class="sig-grid">${sigPadHTML('ho-pm', 'Handed over by (Project Manager)', hand.meta.pm, hand.sig.pm)}${sigPadHTML('ho-sm', 'Received by (Store Manager)', hand.meta.sm, hand.sig.sm)}</div>`; }
+function hoActsHTML() { const ok = hoSigned(hand); return `<button type="button" class="btn" data-ho="reset">Reset</button><button type="button" class="btn" data-ho="pdf" ${ok ? '' : 'disabled'}>${icon('down')}Export PDF</button><button type="button" class="btn primary" data-ho="save" ${ok ? '' : 'disabled'}>Save to Ticket Desk</button>${ok ? '' : '<p class="help au-need">Both signatures are needed before the PDF can be exported or the handover saved.</p>'}`; }
+function hoSumHTML() { const t = hoTotals(hand); return `${t.items} items counted, ${t.qty} pieces${t.issues ? `, <b class="crit-t">${t.issues} need attention or are short</b>` : ''} · ${t.docs} documents handed over${t.pending ? `, <b class="crit-t">${t.pending} pending</b>` : ''}`; }
+function viewHandover() {
+  const h = hoLoad(), m = h.meta;
+  return `<div class="audit" id="handover">
+  <div class="au-top"><div><h2>New Launch Handover</h2><p>Asset count and documents handed over to the store</p></div></div>
+  ${h.restored ? '<p class="au-restored">Draft restored from this device</p>' : ''}
+  <div class="au-card au-meta">
+    <label class="f">Store name / code<input type="text" list="dl-hostores" data-hom="store" value="${esc(m.store)}" placeholder="Pick the store" autocomplete="off"></label>
+    <label class="f">Location / city<input type="text" data-hom="loc" value="${esc(m.loc)}" placeholder="City"></label>
+    <label class="f">Handover date<input type="date" data-hom="date" value="${esc(m.date)}"></label>
+    <label class="f">Launch date<input type="date" data-hom="launch" value="${esc(m.launch)}"></label>
+    <label class="f">Handed over by (Project Manager)<input type="text" data-hom="pm" value="${esc(m.pm)}" placeholder="Your name"></label>
+    <label class="f">Received by (Store Manager)<input type="text" data-hom="sm" value="${esc(m.sm)}" placeholder="Name"></label>
+    <label class="f">Fit-out contractor <small>optional</small><input type="text" data-hom="contractor" value="${esc(m.contractor)}" maxlength="80"></label>
+    <p class="au-storeinfo" id="hoStoreInfo">${hoStoreInfo()}</p>
+  </div>${dlist('dl-hostores', S.stores.slice().sort((x, y) => x.name.localeCompare(y.name)).map(s => `${s.name} – ${s.code}`))}
+  <h3 class="sec ho-sec">Asset count</h3>
+  <div id="hoGroups">${h.groups.map(hoGroupHTML).join('')}</div>
+  <button type="button" class="btn" data-ho="groupAdd">${icon('plus')}Add a group (for example: Furniture, IT)</button>
+  <h3 class="sec ho-sec">Documents handed over</h3>
+  <section class="au-card"><div id="hoDocs">${hoDocsHTML()}</div><button type="button" class="btn sm" data-ho="docAdd">${icon('plus')}Add document</button></section>
+  <section class="au-card"><p class="ho-sum" id="hoSum">${hoSumHTML()}</p><label class="f">Remarks<textarea data-hom="remarks" maxlength="2000">${esc(h.remarks)}</textarea></label></section>
+  <div class="au-card"><h3 class="sec" style="margin:0">Signatures</h3><p class="help" style="margin:0">The project manager hands over and the store manager receives: both sign here.</p><div id="hoSigs">${hoSigsHTML()}</div></div>
+  <div class="au-actions" id="hoActs">${hoActsHTML()}</div>
+  <p class="au-foot">Your progress auto-saves on this device while you work.</p></div>`;
+}
+function hoStoreInfo() { const st = auStoreOf(hand.meta.store); return st ? `${esc(st.name)} (${esc(st.code)})${st.zone ? ', ' + esc(st.zone) : ''}${st.brand ? ', ' + esc(st.brand) : ''}` : hand.meta.store ? 'Pick the store from the list so the handover goes to the right region.' : ''; }
+const hoRedraw = () => { const y = scrollY; renderView('handover'); scrollTo(0, y); };
+
+document.addEventListener('click', e => {
+  if (!hand || !e.target.closest || !e.target.closest('#handover')) return;
+  const sb = e.target.closest('[data-sigact]'); if (sb) return sigAction(sb, (k, v) => { const w = k === 'ho-pm' ? 'pm' : 'sm'; if (v) v.name = hand.meta[w]; hand.sig[w] = v; hoSave(true); $('#hoSigs').innerHTML = hoSigsHTML(); $('#hoActs').innerHTML = hoActsHTML(); });
+  const b = e.target.closest('[data-ho]'); if (!b) return;
+  const h = hand, k = b.dataset.ho, row = b.closest('.ho-row');
+  if (k === 'rowAdd') { const g = h.groups[b.dataset.g]; g.rows.push({ item: '', hint: '', details: '', qty: '', cond: '', remarks: '' }); hoSave(); hoRedraw(); const r = $(`.ho-row[data-g="${b.dataset.g}"][data-r="${g.rows.length - 1}"] .ho-item`); if (r) r.focus(); return; }
+  if (k === 'rowRm' && row) { h.groups[row.dataset.g].rows.splice(Number(row.dataset.r), 1); hoSave(); return hoRedraw(); }
+  if (k === 'groupAdd') { const n = prompt('Name of the group (for example: Furniture, IT equipment)'); if (!n || !n.trim()) return; h.groups.push({ id: 'g' + Date.now(), name: clip(n.trim(), 40), rows: [{ item: '', hint: '', details: '', qty: '', cond: '', remarks: '' }] }); hoSave(); return hoRedraw(); }
+  if (k === 'docSt') { const d = h.docs[b.dataset.d]; d.st = d.st === b.dataset.v ? '' : b.dataset.v; hoSave(); $('#hoDocs').innerHTML = hoDocsHTML(); $('#hoSum').innerHTML = hoSumHTML(); return; }
+  if (k === 'docAdd') { h.docs.push({ doc: '', st: '', remarks: '' }); hoSave(); $('#hoDocs').innerHTML = hoDocsHTML(); const l = $$('#hoDocs .ho-doc input[data-hod=doc]').pop(); if (l) l.focus(); return; }
+  if (k === 'docRm') { h.docs.splice(Number(b.dataset.d), 1); hoSave(); $('#hoDocs').innerHTML = hoDocsHTML(); $('#hoSum').innerHTML = hoSumHTML(); return; }
+  if (k === 'reset') {
+    if (!b.dataset.armed) { b.dataset.armed = '1'; b.textContent = 'Tap again to confirm'; b.classList.add('danger'); setTimeout(() => { if (b.isConnected) { delete b.dataset.armed; b.textContent = 'Reset'; b.classList.remove('danger'); } }, 3000); return; }
+    hoClear(); refresh(); toast('Handover sheet cleared'); return;
+  }
+  if ((k === 'pdf' || k === 'save') && !hoSigned(h)) return toast('Both the project manager and the store manager need to sign first', true);
+  if (k === 'pdf') return savePdf(() => handoverPdf(h));
+  if (k === 'save') return saveHandover(b);
+});
+document.addEventListener('input', e => {
+  const el = e.target; if (!hand || !el.closest || !el.closest('#handover')) return;
+  const row = el.closest('.ho-row'), doc = el.closest('.ho-doc');
+  if (row && el.dataset.hof) { const r = hand.groups[row.dataset.g].rows[row.dataset.r]; r[el.dataset.hof] = el.value; if (el.dataset.hof === 'cond') el.className = 'ho-cond ' + el.value; hoSave(); $('#hoSum').innerHTML = hoSumHTML(); const gh = el.closest('.ho-group').querySelector('.ho-gh .help'), g = hand.groups[row.dataset.g]; gh.textContent = `${g.rows.filter(r => r.qty !== '').length}/${g.rows.length} counted`; return; }
+  if (doc && el.dataset.hod) { hand.docs[doc.dataset.d][el.dataset.hod] = el.value; hoSave(); return; }
+  const f = el.dataset.hom; if (!f) return;
+  if (f === 'remarks') hand.remarks = el.value; else hand.meta[f] = el.value;
+  if ((f === 'pm' || f === 'sm') && !hand.sig[f]) { const s = $(`[data-sig="ho-${f}"] .sig-h span`); if (s) s.textContent = el.value || 'Name not filled in'; }
+  if (f === 'store') { const st = auStoreOf(el.value); if (st) { hand.meta.code = st.code; hand.meta.brand = st.brand || ''; if (st.city) { hand.meta.loc = st.city; const l = $('[data-hom="loc"]'); if (l) l.value = st.city; } } else hand.meta.code = ''; const i = $('#hoStoreInfo'); if (i) i.innerHTML = hoStoreInfo(); }
+  hoSave();
+});
+/* the select boxes fire change, not input, in some browsers */
+document.addEventListener('change', e => { const el = e.target; if (hand && el.matches && el.matches('#handover select[data-hof]')) el.dispatchEvent(new Event('input', { bubbles: true })); });
+
+async function saveHandover(b) {
+  const h = hand, m = h.meta, st = auStoreOf(m.store);
+  if (!st) return toast('Pick the store from the list', true);
+  if (!validDate(m.date)) return toast('Pick the handover date', true);
+  if (!m.sm.trim()) return toast('Type the store manager’s name', true);
+  if (!hoTotals(h).items) return toast('Count at least one item', true);
+  b.disabled = true; b.textContent = 'Saving…';
+  try {
+    await ensureIds('req', 1);
+    const r = addRequest({ title: `Launch handover: ${st.name}`, site: st.name, by: m.pm, at: m.date, desc: h.remarks });
+    r.store = st.code;
+    r.handover = { v: 1, meta: Object.assign({}, m, { store: st.name, code: st.code, brand: st.brand || '' }), remarks: clip(h.remarks, 2000),
+      groups: h.groups.map(g => ({ name: g.name, rows: g.rows.filter(x => x.item || x.qty !== '' || x.details || x.remarks).map(x => ({ item: clip(x.item, 80), details: clip(x.details, 160), qty: x.qty === '' ? '' : Number(x.qty), cond: x.cond, remarks: clip(x.remarks, 200) })) })).filter(g => g.rows.length),
+      docs: h.docs.filter(d => d.doc).map(d => ({ doc: clip(d.doc, 120), st: d.st, remarks: clip(d.remarks, 200) })), sig: h.sig, totals: hoTotals(h) };
+    save(); hoClear(); toast('Handover saved for ' + st.name); location.hash = '#reports';
+  } catch (e) { b.disabled = false; b.textContent = 'Save to Ticket Desk'; toast('Not saved: ' + e.message, true); }
+}
+/* the handover sheet as a PDF: asset tables by group, documents, remarks and both signatures */
+async function handoverPdf(h) {
+  const P = await pdfLib(), doc = new P.jsPDF(), m = h.meta, t = h.totals || hoTotals(h);
+  let y = pdfHead(doc, 'New launch handover sheet', fmtDate(m.date));
+  doc.setFontSize(13); doc.setFont('helvetica', 'bold'); doc.text('Pre-launch / Handover Sheet', 12, y); y += 6; doc.setFont('helvetica', 'normal');
+  y = pdfKV(doc, P, y, [['Store', `${m.store}${m.code && !String(m.store).includes(m.code) ? ' (' + m.code + ')' : ''}`], ['City', m.loc], ['Brand', m.brand], ['Handover date', fmtDate(m.date)], ['Launch date', m.launch ? fmtDate(m.launch) : ''], ['Handed over by', m.pm], ['Received by', m.sm], ['Fit-out contractor', m.contractor],
+    ['Summary', `${t.items} items counted (${t.qty} pieces), ${t.issues} need attention or are short; ${t.docs} documents handed over, ${t.pending} pending`]]);
+  const cond = Object.fromEntries(HO_COND), dst = Object.fromEntries(HO_DOCST);
+  for (const g of h.groups) {
+    const rows = g.rows.filter(x => x.item || x.qty !== '' || x.details || x.remarks); if (!rows.length) continue;
+    if (y > 250) { doc.addPage(); y = 16; }
+    P.autoTable(doc, { startY: y, head: [[{ content: g.name, colSpan: 5, styles: { fillColor: [16, 33, 58] } }], ['Item', 'Details', 'Qty', 'Condition', 'Remarks']], body: rows.map(x => [x.item, x.details, x.qty === '' ? '-' : x.qty, cond[x.cond] && x.cond ? cond[x.cond] : '', x.remarks]),
+      headStyles: { fillColor: [31, 76, 140] }, styles: { fontSize: 8.5, cellPadding: 1.6 }, columnStyles: { 0: { cellWidth: 40 }, 1: { cellWidth: 52 }, 2: { cellWidth: 14, halign: 'right' }, 3: { cellWidth: 28 } },
+      didParseCell: c => { if (c.section === 'body' && c.column.index === 3 && /attention|short/i.test(String(c.cell.raw))) c.cell.styles.textColor = [179, 38, 30]; } });
+    y = doc.lastAutoTable.finalY + 5;
+  }
+  const docs = h.docs.filter(d => d.doc);
+  if (docs.length) {
+    if (y > 240) { doc.addPage(); y = 16; }
+    P.autoTable(doc, { startY: y, head: [[{ content: 'Documents handed over', colSpan: 4, styles: { fillColor: [16, 33, 58] } }], ['#', 'Document', 'Status', 'Remarks']], body: docs.map((d, i) => [i + 1, d.doc, d.st ? dst[d.st] : 'Not marked', d.remarks]),
+      headStyles: { fillColor: [31, 76, 140] }, styles: { fontSize: 8.5, cellPadding: 1.6 }, columnStyles: { 0: { cellWidth: 8 }, 2: { cellWidth: 28 } },
+      didParseCell: c => { if (c.section === 'body' && c.column.index === 2 && /Pending|Not marked/.test(String(c.cell.raw))) c.cell.styles.textColor = [179, 38, 30]; } });
+    y = doc.lastAutoTable.finalY + 6;
+  }
+  if (h.remarks) { if (y > 250) { doc.addPage(); y = 16; } doc.setFontSize(9); doc.setFont('helvetica', 'bold'); doc.text('Remarks', 12, y); doc.setFont('helvetica', 'normal'); y += 5; doc.splitTextToSize(h.remarks, 186).forEach(l => { doc.text(l, 12, y); y += 4.5; }); y += 3; }
+  if (y > 235) { doc.addPage(); y = 20; }
+  doc.setFontSize(8.5); doc.setTextColor(90); doc.text('The items and documents above were handed over and received in the condition stated.', 12, y); doc.setTextColor(20); y += 28;
+  const sg = h.sig || {}, ims = await Promise.all([sigDims(sg.pm && sg.pm.img), sigDims(sg.sm && sg.sm.img)]);
+  ims.forEach((im, i) => { if (!im) return; const k = Math.min(70 / im.w, 22 / im.h); doc.addImage(im.data, 'JPEG', 12 + i * 100, y - 2 - im.h * k, im.w * k, im.h * k); });
+  doc.setDrawColor(150); doc.line(12, y, 82, y); doc.line(112, y, 182, y); y += 5;
+  doc.setFontSize(9); doc.text('Handed over by (Project Manager)', 12, y); doc.text('Received by (Store Manager)', 112, y); y += 4.5;
+  doc.setFontSize(8.5); doc.setTextColor(70);
+  [[sg.pm, m.pm], [sg.sm, m.sm]].forEach(([s, nm], i) => { doc.text(nm || '', 12 + i * 100, y); if (s) doc.text('Signed digitally ' + new Date(s.at).toLocaleString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }), 12 + i * 100, y + 4.5); });
+  return { doc, name: `Handover_${String(m.store || 'store').replace(/[^a-z0-9]+/gi, '_').slice(0, 30)}_${m.date || today()}.pdf` };
+}
+/* saved handovers for the reports page and the Excel file */
+const handoverList = () => S.requests.filter(r => r.handover).sort((a, b) => b.handover.meta.date.localeCompare(a.handover.meta.date));
+function handoverSheet(list) {
+  const cond = Object.fromEntries(HO_COND), dst = Object.fromEntries(HO_DOCST), out = [['Request', 'Handover date', 'Launch date', 'Store code', 'Store', 'Brand', 'Region', 'Handed over by', 'Received by', 'Section', 'Item or document', 'Details', 'Qty', 'Condition / status', 'Remarks']];
+  list.forEach(r => { const h = r.handover, m = h.meta, base = [r.id, m.date, m.launch || '', r.store || '', r.site, m.brand || '', zoneOfCode(r.store), m.pm, m.sm];
+    h.groups.forEach(g => g.rows.forEach(x => out.push(base.concat([g.name, x.item, x.details, x.qty, x.cond ? cond[x.cond] : '', x.remarks]))));
+    h.docs.forEach(d => out.push(base.concat(['Documents', d.doc, '', '', d.st ? dst[d.st] : 'Not marked', d.remarks]))); });
+  return out;
 }
 
 /* ---------- bulk delete: a filtered selection, or everything; photos go with them. Super admin only ---------- */
@@ -6091,6 +6346,7 @@ const IC = {
   sync: '<path d="M20 8a8 8 0 0 0-14.5-2M4 4v4h4M4 16a8 8 0 0 0 14.5 2M20 20v-4h-4"/>',
   edit: '<path d="M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4"/>',
   note: '<path d="M5 5h14v10H9l-4 4z"/>',
+  doc: '<path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h7"/>',
   chev: '<path d="M6 9l6 6 6-6"/>'
 };
 const icon = n => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${IC[n]}</svg>`;
@@ -6218,7 +6474,7 @@ function exportCSV() {
 
 /* ---------- routing ---------- */
 let route = { name: 'dashboard' }, lastView = '#dashboard', currentView = '', drawer = null, autoShown = false;
-const TITLES = { dashboard: 'Dashboard', tickets: 'Tickets', qr: 'Stores and QR codes', visit: 'Store visit', reports: 'Reports', settings: 'Settings', bulk: 'Bulk delete' };
+const TITLES = { dashboard: 'Dashboard', tickets: 'Tickets', qr: 'Stores and QR codes', visit: 'Store visit', handover: 'New launch handover', reports: 'Reports', settings: 'Settings', bulk: 'Bulk delete' };
 const ownerName = e => { if (!e) return ''; const u = (S.users || []).find(u => (u.email || u.code || '').toLowerCase() === String(e).toLowerCase()); return u ? u.name || u.email || u.code : e; };
 function parseHash() {
   const h = location.hash.slice(1);
@@ -6259,13 +6515,14 @@ function renderView(name) {
   currentView = name;
   $('#title').textContent = isVendor() && name === 'dashboard' ? 'My jobs' : TITLES[name];
   $$('.rail nav a').forEach(a => a.getAttribute('href') === '#' + name ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
-  $('#view').innerHTML = ({ dashboard: isVendor() ? viewVendor : viewDashboard, tickets: viewTickets, qr: viewStores, visit: viewVisit, reports: viewReports, settings: viewSettings, bulk: viewBulk })[name]();
+  $('#view').innerHTML = ({ dashboard: isVendor() ? viewVendor : viewDashboard, tickets: viewTickets, qr: viewStores, visit: viewVisit, handover: viewHandover, reports: viewReports, settings: viewSettings, bulk: viewBulk })[name]();
   if (name === 'dashboard') drawLines();
   paintChrome();
 }
 function refresh() {
   if (route.name === 'raise') return;
-  if (currentView === 'visit' && typeof audit !== 'undefined' && audit && document.getElementById('audit')) return paintChrome();  /* an audit in progress is not redrawn by sync */
+  if (currentView === 'visit' && typeof audit !== 'undefined' && audit && document.getElementById('audit')) return paintChrome();
+  if (currentView === 'handover' && typeof hand !== 'undefined' && hand && document.getElementById('handover')) return paintChrome();  /* an audit in progress is not redrawn by sync */
   const y = scrollY; if (currentView) renderView(currentView); scrollTo(0, y); hydratePhotos();
   if (drawer) { const isReq = drawer.dataset.kind === 'req', x = isReq ? reqBy(drawer.dataset.id) : S.tickets.find(t => t.id === drawer.dataset.id); if (x) { const b = $('.dlg-b', drawer), sy = b ? b.scrollTop : 0; setDrawer(isReq ? reqHTML(x) : ticketHTML(x)); $('.dlg-b', drawer).scrollTop = sy; } }
 }
@@ -6972,6 +7229,7 @@ const ACT = {
   notifyOn: () => { try { Notification.requestPermission().then(p => { toast(p === 'granted' ? 'Pop-ups switched on' : 'Pop-ups not allowed by the browser'); refresh(); }); } catch (e) { } },
   xlsReport: () => { const l = reportTickets(); downloadBlob(xlsxBlob(reportSheets(l)), `Ticket Desk report ${rf.zone || (isPM() ? Team.regions.join('-') : 'All India')} ${today()}.xlsx`); },
   pdfReport: () => savePdf(() => maintenancePdf(reportTickets())),
+  hoPdf: el => { const r = reqBy(el.dataset.id); if (r && r.handover) savePdf(() => handoverPdf(r.handover)); },
   visitPdf: el => { const r = reqBy(el.dataset.id); if (r) savePdf(() => visitPdf(r)); },
   zoneFill: () => { let n = 0; S.stores.forEach(s => { if (!s.zone) { const z = zoneGuess(s); if (z) { s.zone = z; n++; } } }); save(); refresh(); toast(`${n} stores got a region from their city`); },
   zoneAll: () => { sf.missing = false; refresh(); },
