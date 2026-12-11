@@ -4863,7 +4863,7 @@ function viewReports() {
   <section class="card"><header><div><h2>Top stores by spend</h2></div></header><div class="body">${tbl(['Store'].concat(GROUP_HEAD), groupRows(list, t => t.site))}</div></section>
   <section class="card"><header><div><h2>Spend by category</h2></div></header><div class="body">${tbl(['Category'].concat(GROUP_HEAD), groupRows(list, t => t.category))}</div></section>
   <section class="card"><header><div><h2>Store visit reports</h2><p>${visits.length ? 'Latest store audits with their score. Open one to see the tickets it raised.' : 'No visits yet.'}</p></div><div class="tools"><a class="btn" href="#visit">${icon('plus')}New store visit</a></div></header>${visits.length ? `<div class="items">${visits.map(r => `<div class="item"><a href="#request/${encodeURIComponent(r.id)}"><b>${esc(r.site)}${r.visit.score ? ` <span class="au-pill ${auClass(r.visit.score.pct)}">${r.visit.score.pct}%</span>` : ''}</b><span class="sub">${fmtDate(r.visit.meta ? r.visit.meta.date : r.at)}, ${esc(r.visit.meta ? r.visit.meta.type + ', ' + r.visit.meta.pm : r.visit.by || '')}${r.visit.meta && r.visit.meta.brand ? ', ' + esc(r.visit.meta.brand) : ''}, ${reqItems(r).length} tickets</span></a><div class="r"><button class="btn sm" data-act="visitPdf" data-id="${esc(r.id)}">${icon('down')}PDF</button></div></div>`).join('')}</div>` : ''}</section>
-  <section class="card"><header><div><h2>New launch handovers</h2><p>${hos.length ? 'Asset count and documents handed over, signed by both sides.' : 'No handovers yet.'}</p></div><div class="tools"><a class="btn" href="#handover">${icon('plus')}New handover</a></div></header>${hos.length ? `<div class="items">${hos.map(r => { const h = r.handover, t = h.totals || {}; return `<div class="item"><a href="#request/${encodeURIComponent(r.id)}"><b>${esc(r.site)}</b><span class="sub">${fmtDate(h.meta.date)}${h.meta.launch ? ', launch ' + fmtDate(h.meta.launch) : ''}, ${esc(h.meta.pm)} to ${esc(h.meta.sm)}, ${t.items || 0} items, ${t.docs || 0} documents${t.pending ? ', ' + t.pending + ' pending' : ''}</span></a><div class="r"><button class="btn sm" data-act="hoPdf" data-id="${esc(r.id)}">${icon('down')}PDF</button></div></div>`; }).join('')}</div>` : ''}</section></div>`;
+  <section class="card"><header><div><h2>New launch handovers</h2><p>${hos.length ? 'Asset count and documents handed over, signed by both sides.' : 'No handovers yet.'}</p></div><div class="tools"><a class="btn" href="#handover">${icon('plus')}New handover</a></div></header>${hos.length ? `<div class="items">${hos.map(r => { const h = r.handover, t = h.totals || {}; return `<div class="item"><a href="#request/${encodeURIComponent(r.id)}"><b>${esc(r.site)}</b><span class="sub">${fmtDate(h.meta.date)}${h.meta.launch ? ', launch ' + fmtDate(h.meta.launch) : ''}${h.meta.pstart ? ', project ' + fmtDate(h.meta.pstart) + (h.meta.pend ? ' to ' + fmtDate(h.meta.pend) : '') : ''}, ${esc(h.meta.pm)} to ${esc(h.meta.sm)}, ${t.items || 0} items, ${t.docs || 0} documents${t.pending ? ', ' + t.pending + ' pending' : ''}</span></a><div class="r"><button class="btn sm" data-act="hoPdf" data-id="${esc(r.id)}">${icon('down')}PDF</button></div></div>`; }).join('')}</div>` : ''}</section></div>`;
 }
 async function maintenancePdf(list) {
   const P = await pdfLib(), doc = new P.jsPDF({ orientation: 'landscape' }), money = n => n == null ? '' : rs(n);
@@ -5305,7 +5305,7 @@ const HO_DOCST = [['yes', 'Handed over'], ['no', 'Pending'], ['na', 'N/A']];
 const HO_KEY = 'td_handover_v1';
 let hand = null;
 function hoFresh() {
-  return { meta: { store: '', code: '', loc: '', brand: '', date: today(), launch: '', pm: Cloud.me ? Cloud.me.name || '' : '', sm: '', contractor: '' }, remarks: '',
+  return { meta: { store: '', code: '', loc: '', brand: '', date: today(), launch: '', pstart: '', pend: '', pm: Cloud.me ? Cloud.me.name || '' : '', sm: '', contractor: '' }, remarks: '',
     groups: HO_GROUPS.map(g => ({ id: g.id, name: g.name, rows: g.rows.map(([item, hint]) => ({ item, hint, details: '', qty: '', cond: '', remarks: '' })) })),
     docs: HO_DOCS.map(doc => ({ doc, st: '', remarks: '' })), sig: { pm: null, sm: null } };
 }
@@ -5347,6 +5347,8 @@ function viewHandover() {
     <label class="f">Location / city<input type="text" data-hom="loc" value="${esc(m.loc)}" placeholder="City"></label>
     <label class="f">Handover date<input type="date" data-hom="date" value="${esc(m.date)}"></label>
     <label class="f">Launch date<input type="date" data-hom="launch" value="${esc(m.launch)}"></label>
+    <label class="f">Project start date<input type="date" data-hom="pstart" value="${esc(m.pstart || '')}"></label>
+    <label class="f">Project end date<input type="date" data-hom="pend" value="${esc(m.pend || '')}"></label>
     <label class="f">Handed over by (Project Manager)<input type="text" data-hom="pm" value="${esc(m.pm)}" placeholder="Your name"></label>
     <label class="f">Received by (Store Manager)<input type="text" data-hom="sm" value="${esc(m.sm)}" placeholder="Name"></label>
     <label class="f">Fit-out contractor <small>optional</small><input type="text" data-hom="contractor" value="${esc(m.contractor)}" maxlength="80"></label>
@@ -5403,6 +5405,7 @@ async function saveHandover(b) {
   if (!st) return toast('Pick the store from the list', true);
   if (!validDate(m.date)) return toast('Pick the handover date', true);
   if (!m.sm.trim()) return toast('Type the store manager’s name', true);
+  if (m.pstart && m.pend && m.pend < m.pstart) return toast('The project end date is before the start date', true);
   if (!hoTotals(h).items) return toast('Count at least one item', true);
   b.disabled = true; b.textContent = 'Saving…';
   try {
@@ -5420,7 +5423,7 @@ async function handoverPdf(h) {
   const P = await pdfLib(), doc = new P.jsPDF(), m = h.meta, t = h.totals || hoTotals(h);
   let y = pdfHead(doc, 'New launch handover sheet', fmtDate(m.date));
   doc.setFontSize(13); doc.setFont('helvetica', 'bold'); doc.text('Pre-launch / Handover Sheet', 12, y); y += 6; doc.setFont('helvetica', 'normal');
-  y = pdfKV(doc, P, y, [['Store', `${m.store}${m.code && !String(m.store).includes(m.code) ? ' (' + m.code + ')' : ''}`], ['City', m.loc], ['Brand', m.brand], ['Handover date', fmtDate(m.date)], ['Launch date', m.launch ? fmtDate(m.launch) : ''], ['Handed over by', m.pm], ['Received by', m.sm], ['Fit-out contractor', m.contractor],
+  y = pdfKV(doc, P, y, [['Store', `${m.store}${m.code && !String(m.store).includes(m.code) ? ' (' + m.code + ')' : ''}`], ['City', m.loc], ['Brand', m.brand], ['Handover date', fmtDate(m.date)], ['Launch date', m.launch ? fmtDate(m.launch) : ''], ['Project start date', m.pstart ? fmtDate(m.pstart) : ''], ['Project end date', m.pend ? fmtDate(m.pend) : ''], ['Project duration', m.pstart && m.pend && m.pend >= m.pstart ? (diffDays(m.pstart, m.pend) + 1) + ' days' : ''], ['Handed over by', m.pm], ['Received by', m.sm], ['Fit-out contractor', m.contractor],
     ['Summary', `${t.items} items counted (${t.qty} pieces), ${t.issues} need attention or are short; ${t.docs} documents handed over, ${t.pending} pending`]]);
   const cond = Object.fromEntries(HO_COND), dst = Object.fromEntries(HO_DOCST);
   for (const g of h.groups) {
@@ -5453,8 +5456,8 @@ async function handoverPdf(h) {
 /* saved handovers for the reports page and the Excel file */
 const handoverList = () => S.requests.filter(r => r.handover).sort((a, b) => b.handover.meta.date.localeCompare(a.handover.meta.date));
 function handoverSheet(list) {
-  const cond = Object.fromEntries(HO_COND), dst = Object.fromEntries(HO_DOCST), out = [['Request', 'Handover date', 'Launch date', 'Store code', 'Store', 'Brand', 'Region', 'Handed over by', 'Received by', 'Section', 'Item or document', 'Details', 'Qty', 'Condition / status', 'Remarks']];
-  list.forEach(r => { const h = r.handover, m = h.meta, base = [r.id, m.date, m.launch || '', r.store || '', r.site, m.brand || '', zoneOfCode(r.store), m.pm, m.sm];
+  const cond = Object.fromEntries(HO_COND), dst = Object.fromEntries(HO_DOCST), out = [['Request', 'Handover date', 'Launch date', 'Project start', 'Project end', 'Store code', 'Store', 'Brand', 'Region', 'Handed over by', 'Received by', 'Section', 'Item or document', 'Details', 'Qty', 'Condition / status', 'Remarks']];
+  list.forEach(r => { const h = r.handover, m = h.meta, base = [r.id, m.date, m.launch || '', m.pstart || '', m.pend || '', r.store || '', r.site, m.brand || '', zoneOfCode(r.store), m.pm, m.sm];
     h.groups.forEach(g => g.rows.forEach(x => out.push(base.concat([g.name, x.item, x.details, x.qty, x.cond ? cond[x.cond] : '', x.remarks]))));
     h.docs.forEach(d => out.push(base.concat(['Documents', d.doc, '', '', d.st ? dst[d.st] : 'Not marked', d.remarks]))); });
   return out;
