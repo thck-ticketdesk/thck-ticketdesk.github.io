@@ -613,6 +613,9 @@ label.inl input{width:auto}
 @media (max-width:640px){.ho-doc{grid-template-columns:minmax(0,1fr) 34px}.ho-doc .ho-seg{grid-column:1/-1;grid-row:2}.ho-doc input[data-hod=remarks]{grid-column:1/-1;grid-row:3}.ho-row{grid-template-columns:minmax(0,1fr) 70px 34px}.ho-row .ho-cond{grid-column:1/3;grid-row:2}.ho-row .ho-x{grid-row:1;grid-column:3}.ho-row .ho-det{grid-column:1/-1}.ho-row .ho-rem{grid-column:1/-1}}
 .ho-sum{margin:0;font-size:13.5px}.crit-t{color:#b3261e}
 #handover .au-top{position:static}
+.ho-ph{grid-column:1/-1;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.ho-pic{display:grid;grid-template-columns:96px minmax(0,1fr) 34px;gap:8px;align-items:center}.ho-pic img{width:96px;height:72px;object-fit:cover;border-radius:8px;border:1px solid var(--au-line)}
+#hoPics{gap:10px}
 
 </style>
 </head>
@@ -5307,12 +5310,15 @@ let hand = null;
 function hoFresh() {
   return { meta: { store: '', code: '', loc: '', brand: '', date: today(), launch: '', pstart: '', pend: '', pm: Cloud.me ? Cloud.me.name || '' : '', sm: '', contractor: '' }, remarks: '',
     groups: HO_GROUPS.map(g => ({ id: g.id, name: g.name, rows: g.rows.map(([item, hint]) => ({ item, hint, details: '', qty: '', cond: '', remarks: '' })) })),
-    docs: HO_DOCS.map(doc => ({ doc, st: '', remarks: '' })), sig: { pm: null, sm: null } };
+    docs: HO_DOCS.map(doc => ({ doc, st: '', remarks: '' })), pics: [], sig: { pm: null, sm: null } };
 }
-function hoLoad() { if (hand) return hand; hand = hoFresh(); try { const p = JSON.parse(localStorage.getItem(HO_KEY) || 'null'); if (p && p.groups) { Object.assign(hand, p); hand.restored = true; } } catch (e) { } return hand; }
+function hoLoad() { if (hand) return hand; hand = hoFresh(); try { const p = JSON.parse(localStorage.getItem(HO_KEY) || 'null'); if (p && p.groups) { Object.assign(hand, p); hand.pics = []; hand.restored = true; } } catch (e) { } return hand; }
 let hoTimer = null;
-function hoSave(now) { clearTimeout(hoTimer); const go = () => { try { const c = Object.assign({}, hand); delete c.restored; localStorage.setItem(HO_KEY, JSON.stringify(c)); } catch (e) { } }; if (now) go(); else hoTimer = setTimeout(go, 300); }
+function hoSave(now) { clearTimeout(hoTimer); const go = () => { try { const c = Object.assign({}, hand); delete c.restored; localStorage.setItem(HO_KEY, JSON.stringify(c, (k, v) => k === 'photos' || k === 'pics' ? undefined : v)); } catch (e) { } }; if (now) go(); else hoTimer = setTimeout(go, 300); }
 function hoClear() { try { localStorage.removeItem(HO_KEY); } catch (e) { } hand = null; }
+/* photos are only for the PDF: kept in memory on this device, never uploaded or saved */
+const hoRowPics = r => r.photos || (r.photos = []);
+const hoThumbs = (list, rm) => list.length ? `<div class="au-strip">${list.map((p, i) => `<div class="au-ph"><img src="${p.img || p}" alt=""><button type="button" ${rm}="${i}" aria-label="Remove photo">×</button></div>`).join('')}</div>` : '';
 const hoSigned = h => !!(h.sig && h.sig.pm && h.sig.sm);
 const hoTotals = h => { const rows = h.groups.flatMap(g => g.rows).filter(r => r.item && r.qty !== ''); return { items: rows.length, qty: rows.reduce((n, r) => n + (Number(r.qty) || 0), 0), issues: rows.filter(r => r.cond === 'attention' || r.cond === 'missing').length, docs: h.docs.filter(d => d.st === 'yes').length, pending: h.docs.filter(d => d.st === 'no').length }; };
 
@@ -5322,7 +5328,8 @@ function hoRowHTML(gi, ri, r) {
     <select class="ho-cond ${r.cond}" data-hof="cond" aria-label="Condition of ${esc(r.item)}">${HO_COND.map(([v, l]) => `<option value="${v}"${v === r.cond ? ' selected' : ''}>${l}</option>`).join('')}</select>
     <button type="button" class="ho-x" data-ho="rowRm" aria-label="Remove ${esc(r.item || 'row')}">${icon('x')}</button>
     <input type="text" class="ho-det" data-hof="details" value="${esc(r.details)}" placeholder="${esc(r.hint ? 'Details: ' + r.hint : 'Details: make, model, size')}" maxlength="160" aria-label="Details of ${esc(r.item)}">
-    <input type="text" class="ho-rem" data-hof="remarks" value="${esc(r.remarks)}" placeholder="Remarks" maxlength="200" aria-label="Remarks for ${esc(r.item)}"></div>`;
+    <input type="text" class="ho-rem" data-hof="remarks" value="${esc(r.remarks)}" placeholder="Remarks" maxlength="200" aria-label="Remarks for ${esc(r.item)}">
+    <div class="ho-ph"><label class="au-tb">${icon('camera')}Photo${hoRowPics(r).length ? ' (' + r.photos.length + ')' : ''}<input type="file" accept="image/*" multiple hidden data-hophoto="${gi}:${ri}"></label>${hoThumbs(r.photos, 'data-horowpic')}</div></div>`;
 }
 function hoGroupHTML(g, gi) {
   const n = g.rows.filter(r => r.qty !== '').length;
@@ -5333,6 +5340,11 @@ function hoGroupHTML(g, gi) {
 function hoDocsHTML() {
   return hand.docs.map((d, i) => `<div class="ho-doc" data-d="${i}"><input type="text" data-hod="doc" value="${esc(d.doc)}" maxlength="120" aria-label="Document"><div class="ho-seg">${HO_DOCST.map(([v, l]) => `<button type="button" class="${d.st === v ? 'on ' + v : ''}" data-ho="docSt" data-d="${i}" data-v="${v}" aria-pressed="${d.st === v}">${l}</button>`).join('')}</div>
     <input type="text" data-hod="remarks" value="${esc(d.remarks)}" placeholder="Copies, file location, remarks" maxlength="200" aria-label="Remarks for ${esc(d.doc)}"><button type="button" class="ho-x" data-ho="docRm" data-d="${i}" aria-label="Remove ${esc(d.doc)}">${icon('x')}</button></div>`).join('');
+}
+function hoPicsHTML() {
+  return `<p class="help" style="margin:0">Photos are added to the exported PDF only. They stay on this phone until you export, and are not saved in Ticket Desk.</p>
+    ${hand.pics.map((p, i) => `<div class="ho-pic"><img src="${p.img}" alt=""><input type="text" data-hopiccap="${i}" value="${esc(p.cap)}" placeholder="Caption, for example: Front facade" maxlength="100"><button type="button" class="ho-x" data-ho="picRm" data-i="${i}" aria-label="Remove photo">${icon('x')}</button></div>`).join('')}
+    <label class="btn sm" style="justify-self:start">${icon('camera')}Add photos<input type="file" accept="image/*" multiple hidden data-hophoto="site"></label>`;
 }
 function hoSigsHTML() { return `<div class="sig-grid">${sigPadHTML('ho-pm', 'Handed over by (Project Manager)', hand.meta.pm, hand.sig.pm)}${sigPadHTML('ho-sm', 'Received by (Store Manager)', hand.meta.sm, hand.sig.sm)}</div>`; }
 function hoActsHTML() { const ok = hoSigned(hand); return `<button type="button" class="btn" data-ho="reset">Reset</button><button type="button" class="btn" data-ho="pdf" ${ok ? '' : 'disabled'}>${icon('down')}Export PDF</button><button type="button" class="btn primary" data-ho="save" ${ok ? '' : 'disabled'}>Save to Ticket Desk</button>${ok ? '' : '<p class="help au-need">Both signatures are needed before the PDF can be exported or the handover saved.</p>'}`; }
@@ -5359,6 +5371,8 @@ function viewHandover() {
   <button type="button" class="btn" data-ho="groupAdd">${icon('plus')}Add a group (for example: Furniture, IT)</button>
   <h3 class="sec ho-sec">Documents handed over</h3>
   <section class="au-card"><div id="hoDocs">${hoDocsHTML()}</div><button type="button" class="btn sm" data-ho="docAdd">${icon('plus')}Add document</button></section>
+  <h3 class="sec ho-sec">Site photos</h3>
+  <section class="au-card" id="hoPics">${hoPicsHTML()}</section>
   <section class="au-card"><p class="ho-sum" id="hoSum">${hoSumHTML()}</p><label class="f">Remarks<textarea data-hom="remarks" maxlength="2000">${esc(h.remarks)}</textarea></label></section>
   <div class="au-card"><h3 class="sec" style="margin:0">Signatures</h3><p class="help" style="margin:0">The project manager hands over and the store manager receives: both sign here.</p><div id="hoSigs">${hoSigsHTML()}</div></div>
   <div class="au-actions" id="hoActs">${hoActsHTML()}</div>
@@ -5370,8 +5384,10 @@ const hoRedraw = () => { const y = scrollY; renderView('handover'); scrollTo(0, 
 document.addEventListener('click', e => {
   if (!hand || !e.target.closest || !e.target.closest('#handover')) return;
   const sb = e.target.closest('[data-sigact]'); if (sb) return sigAction(sb, (k, v) => { const w = k === 'ho-pm' ? 'pm' : 'sm'; if (v) v.name = hand.meta[w]; hand.sig[w] = v; hoSave(true); $('#hoSigs').innerHTML = hoSigsHTML(); $('#hoActs').innerHTML = hoActsHTML(); });
+  const rp = e.target.closest('[data-horowpic]'); if (rp) { const row = rp.closest('.ho-row'); hand.groups[row.dataset.g].rows[row.dataset.r].photos.splice(Number(rp.dataset.horowpic), 1); return hoRedraw(); }
   const b = e.target.closest('[data-ho]'); if (!b) return;
   const h = hand, k = b.dataset.ho, row = b.closest('.ho-row');
+  if (k === 'picRm') { hand.pics.splice(Number(b.dataset.i), 1); $('#hoPics').innerHTML = hoPicsHTML(); return; }
   if (k === 'rowAdd') { const g = h.groups[b.dataset.g]; g.rows.push({ item: '', hint: '', details: '', qty: '', cond: '', remarks: '' }); hoSave(); hoRedraw(); const r = $(`.ho-row[data-g="${b.dataset.g}"][data-r="${g.rows.length - 1}"] .ho-item`); if (r) r.focus(); return; }
   if (k === 'rowRm' && row) { h.groups[row.dataset.g].rows.splice(Number(row.dataset.r), 1); hoSave(); return hoRedraw(); }
   if (k === 'groupAdd') { const n = prompt('Name of the group (for example: Furniture, IT equipment)'); if (!n || !n.trim()) return; h.groups.push({ id: 'g' + Date.now(), name: clip(n.trim(), 40), rows: [{ item: '', hint: '', details: '', qty: '', cond: '', remarks: '' }] }); hoSave(); return hoRedraw(); }
@@ -5390,6 +5406,7 @@ document.addEventListener('input', e => {
   const el = e.target; if (!hand || !el.closest || !el.closest('#handover')) return;
   const row = el.closest('.ho-row'), doc = el.closest('.ho-doc');
   if (row && el.dataset.hof) { const r = hand.groups[row.dataset.g].rows[row.dataset.r]; r[el.dataset.hof] = el.value; if (el.dataset.hof === 'cond') el.className = 'ho-cond ' + el.value; hoSave(); $('#hoSum').innerHTML = hoSumHTML(); const gh = el.closest('.ho-group').querySelector('.ho-gh .help'), g = hand.groups[row.dataset.g]; gh.textContent = `${g.rows.filter(r => r.qty !== '').length}/${g.rows.length} counted`; return; }
+  if (el.dataset.hopiccap) { hand.pics[el.dataset.hopiccap].cap = el.value; return; }
   if (doc && el.dataset.hod) { hand.docs[doc.dataset.d][el.dataset.hod] = el.value; hoSave(); return; }
   const f = el.dataset.hom; if (!f) return;
   if (f === 'remarks') hand.remarks = el.value; else hand.meta[f] = el.value;
@@ -5398,7 +5415,15 @@ document.addEventListener('input', e => {
   hoSave();
 });
 /* the select boxes fire change, not input, in some browsers */
-document.addEventListener('change', e => { const el = e.target; if (hand && el.matches && el.matches('#handover select[data-hof]')) el.dispatchEvent(new Event('input', { bubbles: true })); });
+document.addEventListener('change', async e => {
+  const el = e.target; if (!hand || !el.matches) return;
+  if (el.matches('#handover select[data-hof]')) return el.dispatchEvent(new Event('input', { bubbles: true }));
+  if (!el.dataset.hophoto) return;
+  const files = [...el.files], to = el.dataset.hophoto; el.value = ''; const out = [];
+  for (const f of files) { try { out.push(await auShrink(f)); } catch (x) { toast(`“${f.name || 'Photo'}” could not be read as a picture`, true); } }
+  if (to === 'site') { out.forEach(img => hand.pics.push({ img, cap: '' })); $('#hoPics').innerHTML = hoPicsHTML(); return; }
+  const [g, r] = to.split(':').map(Number), row = hand.groups[g].rows[r]; hoRowPics(row).push(...out.map(img => ({ img }))); hoRedraw();
+});
 
 async function saveHandover(b) {
   const h = hand, m = h.meta, st = auStoreOf(m.store);
@@ -5443,6 +5468,21 @@ async function handoverPdf(h) {
     y = doc.lastAutoTable.finalY + 6;
   }
   if (h.remarks) { if (y > 250) { doc.addPage(); y = 16; } doc.setFontSize(9); doc.setFont('helvetica', 'bold'); doc.text('Remarks', 12, y); doc.setFont('helvetica', 'normal'); y += 5; doc.splitTextToSize(h.remarks, 186).forEach(l => { doc.text(l, 12, y); y += 4.5; }); y += 3; }
+  const shots = h.groups.flatMap(g => g.rows.flatMap(x => (x.photos || []).map(p => ({ img: p.img, cap: `${g.name}: ${x.item}${x.qty !== '' ? ' (' + x.qty + ')' : ''}` })))).concat((h.pics || []).map(p => ({ img: p.img, cap: p.cap || 'Site photo' })));
+  if (shots.length) {
+    doc.addPage(); y = 16; doc.setFont('helvetica', 'bold'); doc.setFontSize(11); doc.text('Photos', 12, y); doc.setFont('helvetica', 'normal'); y += 5;
+    let col = 0, rowH = 0;
+    for (const p of shots) {
+      const im = await sigDims(p.img); if (!im) continue;
+      const w = 90, hh = Math.min(68, w * im.h / im.w), ww = hh * im.w / im.h;
+      if (col === 2) { col = 0; y += rowH + 10; rowH = 0; }
+      if (y + hh + 8 > 285) { doc.addPage(); y = 16; col = 0; rowH = 0; }
+      const x = 12 + col * 96; doc.addImage(im.data, 'JPEG', x, y, ww, hh);
+      doc.setFontSize(8); doc.setTextColor(70); doc.text(doc.splitTextToSize(p.cap, 90)[0], x, y + hh + 4); doc.setTextColor(20);
+      rowH = Math.max(rowH, hh); col++;
+    }
+    y += rowH + 14;
+  }
   if (y > 235) { doc.addPage(); y = 20; }
   doc.setFontSize(8.5); doc.setTextColor(90); doc.text('The items and documents above were handed over and received in the condition stated.', 12, y); doc.setTextColor(20); y += 28;
   const sg = h.sig || {}, ims = await Promise.all([sigDims(sg.pm && sg.pm.img), sigDims(sg.sm && sg.sm.img)]);
